@@ -91,7 +91,9 @@ export function CustomerSurvey({
       if (q.type === 'rating') return typeof val === 'number' && val >= 1 && val <= 5;
       if (q.type === 'single_choice') return typeof val === 'string' && val.trim().length > 0;
       if (q.type === 'multi_choice') return Array.isArray(val) && val.length > 0;
-      if (q.type === 'text') return typeof val === 'string' && val.trim().length > 0;
+      if (q.type === 'short_text' || q.type === 'text') {
+        return typeof val === 'string' && val.trim().length > 0;
+      }
       return false;
     },
     [],
@@ -261,8 +263,6 @@ export function CustomerSurvey({
                   <Lock className="w-3.5 h-3.5 text-[#475569]" />
                   Data &amp; hasil survei rahasia internal
                 </span>
-                <span aria-hidden="true">·</span>
-                <span>Satu pertanyaan setiap langkah</span>
               </div>
             </div>
 
@@ -476,6 +476,37 @@ export function CustomerSurvey({
                                 </motion.button>
                               );
                             })}
+                          </div>
+                        )}
+
+                        {currentQuestion.type === 'short_text' && (
+                          <div>
+                            <input
+                              type="text"
+                              value={typeof currentAnswer === 'string' ? currentAnswer : ''}
+                              onChange={(e) =>
+                                setAnswer(
+                                  currentQuestion.id,
+                                  e.target.value.slice(0, FIELD_LIMITS.shortText),
+                                )
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleNext();
+                                }
+                              }}
+                              maxLength={FIELD_LIMITS.shortText}
+                              placeholder="Ketik jawaban singkat Anda..."
+                              className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-4 py-3.5 text-[15px] text-[#0F172A] placeholder:text-[#94A3B8] transition-colors"
+                            />
+                            <div className="flex items-center justify-between text-xs text-[#64748B] mt-2">
+                              <span>Tekan Enter untuk lanjut.</span>
+                              <span className="font-mono tabular-nums">
+                                {typeof currentAnswer === 'string' ? currentAnswer.length : 0} /{' '}
+                                {FIELD_LIMITS.shortText}
+                              </span>
+                            </div>
                           </div>
                         )}
 

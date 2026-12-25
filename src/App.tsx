@@ -72,7 +72,7 @@ function AppShell() {
 
       <footer className="py-6 px-5 sm:px-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs text-[#64748B]">
         <span>
-          © {new Date().getFullYear()} {setting.storeName} · Penjualan Laptop, Komputer &amp; Aksesoris
+          © {new Date().getFullYear()} {setting.storeName}
         </span>
         {!isFillingQuestions && (
           <>

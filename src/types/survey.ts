@@ -1,4 +1,4 @@
-export type QuestionType = 'rating' | 'single_choice' | 'multi_choice' | 'text';
+export type QuestionType = 'rating' | 'single_choice' | 'multi_choice' | 'short_text' | 'text';
 
 export type MetricKey =
   | 'satisfaction'
@@ -68,6 +68,7 @@ export const FIELD_LIMITS = {
   imageUrl: 500,
   metricKey: 50,
   sourceChoice: 120,
+  shortText: 200,
   suggestionText: 1000,
   maxAnswersKeys: 30,
   storeName: 100,

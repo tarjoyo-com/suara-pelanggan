@@ -47,7 +47,8 @@ const TYPE_LABELS: Record<QuestionType, string> = {
   rating: 'Skala 1–5',
   single_choice: 'Pilihan Tunggal',
   multi_choice: 'Pilihan Ganda',
-  text: 'Teks / Saran',
+  short_text: 'Isian Singkat',
+  text: 'Isian Panjang',
 };
 
 interface DraftQuestion {
@@ -621,7 +622,8 @@ export function QuestionsEditorTab({
                       <option value="rating">Skala 1–5 Bintang</option>
                       <option value="single_choice">Pilihan Tunggal</option>
                       <option value="multi_choice">Pilihan Ganda</option>
-                      <option value="text">Isian Teks / Saran</option>
+                      <option value="short_text">Isian Singkat</option>
+                      <option value="text">Isian Panjang</option>
                     </select>
                   </div>
                 </div>
@@ -1135,12 +1137,23 @@ export function QuestionsEditorTab({
                           </div>
                         )}
 
+                        {previewData.question.type === 'short_text' && (
+                          <input
+                            type="text"
+                            maxLength={FIELD_LIMITS.shortText}
+                            value={previewText}
+                            onChange={(e) => setPreviewText(e.target.value)}
+                            placeholder="Pelanggan akan mengetik jawaban singkat di sini..."
+                            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-4 py-3.5 text-[15px] text-[#0F172A] placeholder:text-[#94A3B8]"
+                          />
+                        )}
+
                         {previewData.question.type === 'text' && (
                           <textarea
                             rows={4}
                             value={previewText}
                             onChange={(e) => setPreviewText(e.target.value)}
-                            placeholder="Pelanggan akan mengetik jawaban di sini..."
+                            placeholder="Pelanggan akan mengetik jawaban panjang di sini..."
                             className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-4 py-3.5 text-[15px] text-[#0F172A] placeholder:text-[#94A3B8] resize-none"
                           />
                         )}

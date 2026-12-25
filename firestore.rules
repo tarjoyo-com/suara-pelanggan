@@ -62,7 +62,7 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
         && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 300
         && isOptionalString(data, 'description', 300)
-        && data.type in ['rating', 'single_choice', 'multi_choice', 'text']
+        && data.type in ['rating', 'single_choice', 'multi_choice', 'short_text', 'text']
         && isValidStringList(data.options, 12)
         && isOptionalString(data, 'minLabel', 60)
         && isOptionalString(data, 'maxLabel', 60)

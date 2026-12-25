@@ -23,7 +23,7 @@
         "type": {
           "type": "string",
           "description": "Input control type for this question.",
-          "enum": ["rating", "single_choice", "multi_choice", "text"]
+          "enum": ["rating", "single_choice", "multi_choice", "short_text", "text"]
         },
         "options": {
           "type": "array",

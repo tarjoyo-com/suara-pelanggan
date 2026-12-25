@@ -62,6 +62,7 @@ function mapQuestionDoc(id: string, data: Record<string, unknown>): SurveyQuesti
       data.type === 'rating' ||
       data.type === 'single_choice' ||
       data.type === 'multi_choice' ||
+      data.type === 'short_text' ||
       data.type === 'text'
         ? data.type
         : 'text',
