@@ -271,9 +271,6 @@ export function CustomerSurvey({
             className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-stretch"
           >
             <div className="lg:col-span-6 flex flex-col justify-center py-4 lg:py-8">
-              <p className="text-sm font-medium text-[#1D4ED8] mb-4">
-                {setting.storeName} · Laptop, Komputer &amp; Aksesoris
-              </p>
               <h1 className="font-display text-[clamp(2rem,3.6vw,3.1rem)] font-bold leading-[1.12] tracking-[-0.025em] text-[#0F172A] text-balance mb-5">
                 {setting.welcomeTitle}
               </h1>
@@ -291,9 +288,6 @@ export function CustomerSurvey({
                   Mulai Survei
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </button>
-                <span className="text-sm text-[#64748B] tabular-nums">
-                  {total} pertanyaan singkat · ± 1 menit
-                </span>
               </div>
 
               <div className="pt-6 border-t border-[#E2E8F0] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#64748B]">
