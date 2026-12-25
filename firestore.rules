@@ -1,0 +1,225 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return isVerified() && request.auth.token.email == 'tarjoyo.com@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwner() || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidScore(val) {
+      return val is number && val >= 0 && val <= 5;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list
+        && val.size() <= maxItems
+        && (val.size() == 0 || (val[0] is string && val[0].size() <= 120));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidQuestion(data) {
+      return data.keys().hasAll([
+          'title', 'prompt', 'type', 'options', 'order', 'required', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'prompt', 'description', 'type', 'options', 'minLabel', 'maxLabel',
+          'imageUrl', 'metricKey', 'order', 'required', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 300
+        && isOptionalString(data, 'description', 300)
+        && data.type in ['rating', 'single_choice', 'multi_choice', 'text']
+        && isValidStringList(data.options, 12)
+        && isOptionalString(data, 'minLabel', 60)
+        && isOptionalString(data, 'maxLabel', 60)
+        && isOptionalString(data, 'imageUrl', 500)
+        && isOptionalString(data, 'metricKey', 50)
+        && data.order is number && data.order >= 0 && data.order <= 1000
+        && data.required is bool
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResponse(data) {
+      return data.keys().hasAll([
+          'submittedAt', 'customerName', 'whatsappNumber',
+          'satisfactionScore', 'comfortScore', 'priceScore', 'qualityScore',
+          'sourceChoice', 'reasonChoices', 'suggestionText', 'answersMap', 'isSample'
+        ])
+        && data.keys().hasOnly([
+          'submittedAt', 'customerName', 'whatsappNumber',
+          'satisfactionScore', 'comfortScore', 'priceScore', 'qualityScore',
+          'sourceChoice', 'reasonChoices', 'suggestionText', 'answersMap', 'isSample'
+        ])
+        && data.submittedAt is timestamp
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 8 && data.whatsappNumber.size() <= 25
+        && data.whatsappNumber.matches('^[0-9+\\-\\s]+$')
+        && isValidScore(data.satisfactionScore)
+        && isValidScore(data.comfortScore)
+        && isValidScore(data.priceScore)
+        && isValidScore(data.qualityScore)
+        && data.sourceChoice is string && data.sourceChoice.size() <= 120
+        && isValidStringList(data.reasonChoices, 12)
+        && data.suggestionText is string && data.suggestionText.size() <= 1000
+        && data.answersMap is map && data.answersMap.size() <= 30
+        && data.isSample is bool;
+    }
+
+    function isValidAdminSecurity(data) {
+      return data.keys().hasAll(['passwordHash', 'salt', 'updatedAt'])
+        && data.keys().hasOnly(['passwordHash', 'salt', 'updatedAt'])
+        && data.passwordHash is string && data.passwordHash.size() >= 32 && data.passwordHash.size() <= 128
+        && data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.role in ['owner', 'admin']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStoreSetting(data) {
+      return data.keys().hasAll([
+          'storeName', 'welcomeTitle', 'welcomeSubtitle', 'thankYouTitle', 'thankYouMessage', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeName', 'welcomeTitle', 'welcomeSubtitle', 'thankYouTitle', 'thankYouMessage', 'updatedAt'
+        ])
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 100
+        && data.welcomeTitle is string && data.welcomeTitle.size() >= 1 && data.welcomeTitle.size() <= 160
+        && data.welcomeSubtitle is string && data.welcomeSubtitle.size() <= 400
+        && data.thankYouTitle is string && data.thankYouTitle.size() >= 1 && data.thankYouTitle.size() <= 160
+        && data.thankYouMessage is string && data.thankYouMessage.size() <= 400
+        && data.updatedAt is timestamp;
+    }
+
+    // --- /questions/{questionId} ---
+    match /questions/{questionId} {
+      allow get: if isValidId(questionId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isValidId(questionId)
+        && isValidQuestion(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(questionId)
+        && isValidQuestion(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'prompt', 'description', 'type', 'options', 'minLabel', 'maxLabel',
+          'imageUrl', 'metricKey', 'order', 'required', 'active', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(questionId) && isAdmin();
+    }
+
+    // --- /responses/{responseId} ---
+    // Write-only for anonymous customers; read/manage strictly for verified store admins.
+    match /responses/{responseId} {
+      allow get: if isValidId(responseId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(responseId)
+        && isValidResponse(incoming())
+        && incoming().submittedAt == request.time
+        && (incoming().isSample == false || isAdmin());
+      allow update: if false;
+      allow delete: if isValidId(responseId) && isAdmin();
+    }
+
+    // --- /admins/{uid} ---
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidAdminMember(incoming())
+        && incoming().createdAt == request.time
+        && isOwner();
+      allow update: if isValidId(uid)
+        && isValidAdminMember(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role'])
+        && isOwner();
+      allow delete: if isValidId(uid) && isOwner();
+    }
+
+    // --- /settings/{settingId} ---
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'store';
+      allow list: if false;
+      allow create: if isValidId(settingId)
+        && settingId == 'store'
+        && isValidStoreSetting(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(settingId)
+        && settingId == 'store'
+        && isValidStoreSetting(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'welcomeTitle', 'welcomeSubtitle', 'thankYouTitle', 'thankYouMessage', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // --- /adminSecurity/{docId} ---
+    match /adminSecurity/{docId} {
+      allow get: if isValidId(docId) && docId == 'config' && isAdmin();
+      allow list: if false;
+      allow create: if isValidId(docId)
+        && docId == 'config'
+        && isValidAdminSecurity(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId)
+        && docId == 'config'
+        && isValidAdminSecurity(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'passwordHash', 'salt', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+  }
+}

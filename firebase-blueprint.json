@@ -1,0 +1,278 @@
+{
+  "entities": {
+    "Question": {
+      "title": "Question",
+      "description": "A single survey question displayed one-by-one to Turja Computer customers.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Short category label for the question.",
+          "maxLength": 100
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Full question text displayed to the customer.",
+          "maxLength": 300
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional helper note under the question prompt.",
+          "maxLength": 300
+        },
+        "type": {
+          "type": "string",
+          "description": "Input control type for this question.",
+          "enum": ["rating", "single_choice", "multi_choice", "text"]
+        },
+        "options": {
+          "type": "array",
+          "description": "Choice options for single_choice or multi_choice questions (max 12)."
+        },
+        "minLabel": {
+          "type": "string",
+          "description": "Label for lowest rating score (1).",
+          "maxLength": 60
+        },
+        "maxLabel": {
+          "type": "string",
+          "description": "Label for highest rating score (5).",
+          "maxLength": 60
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional image URL or bundled asset path displayed with the question.",
+          "maxLength": 500
+        },
+        "metricKey": {
+          "type": "string",
+          "description": "Optional analytics mapping key.",
+          "maxLength": 50
+        },
+        "order": {
+          "type": "number",
+          "description": "Display order ascending (0 to 1000)."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Whether customers must answer before advancing."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this question is currently visible in the customer survey."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "title",
+        "prompt",
+        "type",
+        "options",
+        "order",
+        "required",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SurveyResponse": {
+      "title": "SurveyResponse",
+      "description": "Anonymous customer survey submission. Write-only for customers; read/manage strictly for admins.",
+      "type": "object",
+      "properties": {
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Required customer full name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "Required customer WhatsApp number.",
+          "minLength": 8,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s]+$"
+        },
+        "satisfactionScore": {
+          "type": "number",
+          "description": "Customer satisfaction score (0 if unanswered, 1-5)."
+        },
+        "comfortScore": {
+          "type": "number",
+          "description": "Store comfort score (0 if unanswered, 1-5)."
+        },
+        "priceScore": {
+          "type": "number",
+          "description": "Price fairness score (0 if unanswered, 1-5)."
+        },
+        "qualityScore": {
+          "type": "number",
+          "description": "Product quality score (0 if unanswered, 1-5)."
+        },
+        "sourceChoice": {
+          "type": "string",
+          "description": "How the customer discovered Turja Computer.",
+          "maxLength": 120
+        },
+        "reasonChoices": {
+          "type": "array",
+          "description": "Reasons the customer visited the store (max 12)."
+        },
+        "suggestionText": {
+          "type": "string",
+          "description": "Free-text suggestion or feedback for the store.",
+          "maxLength": 1000
+        },
+        "answersMap": {
+          "type": "object",
+          "description": "Key-value map of all answers keyed by questionId (max 30 keys)."
+        },
+        "isSample": {
+          "type": "boolean",
+          "description": "True only for admin-loaded sample records."
+        }
+      },
+      "required": [
+        "submittedAt",
+        "customerName",
+        "whatsappNumber",
+        "satisfactionScore",
+        "comfortScore",
+        "priceScore",
+        "qualityScore",
+        "sourceChoice",
+        "reasonChoices",
+        "suggestionText",
+        "answersMap",
+        "isSample"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Trusted admin access allowlist record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Verified Google account email.",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Admin role tier.",
+          "enum": ["owner", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "AdminSecurity": {
+      "title": "AdminSecurity",
+      "description": "Salted SHA-256 hash of the secondary store admin password, readable and writable strictly by verified admins.",
+      "type": "object",
+      "properties": {
+        "passwordHash": {
+          "type": "string",
+          "description": "Hex-encoded SHA-256 hash of salt and password.",
+          "maxLength": 128
+        },
+        "salt": {
+          "type": "string",
+          "description": "Random hex salt used for password hashing.",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when password was set or changed."
+        }
+      },
+      "required": ["passwordHash", "salt", "updatedAt"]
+    },
+    "StoreSetting": {
+      "title": "StoreSetting",
+      "description": "Public welcome and thank-you copy configured by the store admin.",
+      "type": "object",
+      "properties": {
+        "storeName": {
+          "type": "string",
+          "description": "Display store name.",
+          "maxLength": 100
+        },
+        "welcomeTitle": {
+          "type": "string",
+          "description": "Headline on survey welcome screen.",
+          "maxLength": 160
+        },
+        "welcomeSubtitle": {
+          "type": "string",
+          "description": "Short intro text on survey welcome screen.",
+          "maxLength": 400
+        },
+        "thankYouTitle": {
+          "type": "string",
+          "description": "Headline shown after submitting survey.",
+          "maxLength": 160
+        },
+        "thankYouMessage": {
+          "type": "string",
+          "description": "Body message shown after submitting survey.",
+          "maxLength": 400
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "storeName",
+        "welcomeTitle",
+        "welcomeSubtitle",
+        "thankYouTitle",
+        "thankYouMessage",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/Question" },
+      "description": "Survey questions ordered ascending; active items are readable by customers, writes restricted to verified admins."
+    },
+    "/responses/{responseId}": {
+      "schema": { "$ref": "#/entities/SurveyResponse" },
+      "description": "Anonymous customer survey responses; public create-only, read/update/delete strictly restricted to verified admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Admin role allowlist managed by the bootstrapped store owner."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSetting" },
+      "description": "Store survey copy settings; public get, writes restricted to verified admins."
+    },
+    "/adminSecurity/{docId}": {
+      "schema": { "$ref": "#/entities/AdminSecurity" },
+      "description": "Salted SHA-256 hash of secondary store admin password; strictly restricted to verified admins."
+    }
+  }
+}

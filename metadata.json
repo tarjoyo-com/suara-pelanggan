@@ -1,0 +1,6 @@
+{
+  "name": "Turja Computer — Survei & Analitik Toko",
+  "description": "Website survei kepuasan pelanggan interaktif untuk Turja Computer (laptop, komputer & aksesoris) lengkap dengan panel admin, editor pertanyaan & gambar, serta laporan analitik pemilik toko.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
