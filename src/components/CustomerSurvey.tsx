@@ -23,13 +23,14 @@ import {
 } from '../types/survey';
 import { ResilientImage } from './ResilientImage';
 
+export type SurveyStage = 'welcome' | 'identity' | 'questions' | 'submitted';
+
 interface CustomerSurveyProps {
   questions: SurveyQuestion[];
   setting: StoreSetting;
   loading: boolean;
+  onStageChange?: (stage: SurveyStage) => void;
 }
-
-type SurveyStage = 'welcome' | 'identity' | 'questions' | 'submitted';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
 
@@ -65,8 +66,13 @@ export function CustomerSurvey({
   questions,
   setting,
   loading,
+  onStageChange,
 }: CustomerSurveyProps) {
   const [stage, setStage] = useState<SurveyStage>('welcome');
+
+  useEffect(() => {
+    onStageChange?.(stage);
+  }, [onStageChange, stage]);
   const [customerName, setCustomerName] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [identityError, setIdentityError] = useState<string | null>(null);
@@ -324,23 +330,6 @@ export function CustomerSurvey({
             transition={{ duration: 0.36, ease: smoothEase }}
             className="w-full max-w-[560px] mx-auto"
           >
-            <div className="flex items-center justify-between text-sm mb-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setDirection(-1);
-                  setStage('welcome');
-                }}
-                className="inline-flex items-center gap-1.5 text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer font-medium whitespace-nowrap"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Kembali
-              </button>
-              <span className="text-xs font-medium text-[#64748B]">
-                Langkah awal sebelum survei
-              </span>
-            </div>
-
             <form
               onSubmit={handleIdentityNext}
               className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-10"
@@ -427,10 +416,17 @@ export function CustomerSurvey({
               </AnimatePresence>
 
               <div className="mt-7 pt-5 border-t border-[#F1F5F9] flex items-center justify-between gap-4">
-                <span className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
-                  <Lock className="w-3.5 h-3.5" />
-                  Kerahasiaan terjaga
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDirection(-1);
+                    setStage('welcome');
+                  }}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  Kembali
+                </button>
                 <button
                   type="submit"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] active:scale-[0.985] rounded-xl transition-all cursor-pointer whitespace-nowrap"
@@ -452,33 +448,16 @@ export function CustomerSurvey({
             transition={{ duration: 0.3, ease: smoothEase }}
             className="w-full max-w-[1040px] mx-auto"
           >
-            {/* Progress Header */}
-            <div className="mb-6 sm:mb-8">
-              <div className="flex items-center justify-between gap-4 text-sm mb-2.5">
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="inline-flex items-center gap-1.5 text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer font-medium whitespace-nowrap"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Kembali
-                </button>
-                <span className="text-[#475569] font-medium tabular-nums whitespace-nowrap">
-                  Pertanyaan {currentIndex + 1} dari {total}
-                </span>
-              </div>
-              <div className="h-1.5 w-full bg-[#E2E8F0] rounded-full overflow-hidden">
+            {/* Animated Question Content */}
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
+              <div className="h-1 w-full bg-[#EEF2F6]">
                 <motion.div
-                  className="h-full bg-[#1D4ED8] origin-left rounded-full"
+                  className="h-full bg-[#1D4ED8] origin-left"
                   initial={false}
                   animate={{ scaleX: progressRatio }}
                   transition={{ duration: 0.4, ease: smoothEase }}
                 />
               </div>
-            </div>
-
-            {/* Animated Question Content */}
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
               <AnimatePresence mode="wait" custom={direction}>
                 <motion.div
                   key={currentQuestion.id}
@@ -513,14 +492,19 @@ export function CustomerSurvey({
                     }
                   >
                     <div>
-                      <div className="flex items-center gap-2 text-xs font-medium text-[#1D4ED8] mb-3">
-                        <span>{currentQuestion.title}</span>
-                        {!currentQuestion.required && (
-                          <>
-                            <span aria-hidden="true" className="text-[#94A3B8]">·</span>
-                            <span className="text-[#64748B]">Opsional</span>
-                          </>
-                        )}
+                      <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#1D4ED8] mb-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="truncate">{currentQuestion.title}</span>
+                          {!currentQuestion.required && (
+                            <>
+                              <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                              <span className="text-[#64748B]">Opsional</span>
+                            </>
+                          )}
+                        </div>
+                        <span className="text-[#64748B] font-mono tabular-nums whitespace-nowrap shrink-0">
+                          {currentIndex + 1} / {total}
+                        </span>
                       </div>
 
                       <h2 className="font-display text-[clamp(1.35rem,2.4vw,1.85rem)] font-bold leading-[1.24] tracking-[-0.02em] text-[#0F172A] text-balance mb-3">
@@ -697,13 +681,14 @@ export function CustomerSurvey({
                     </div>
 
                     <div className="mt-8 pt-6 border-t border-[#F1F5F9] flex items-center justify-between gap-4">
-                      <span className="hidden sm:inline text-xs text-[#94A3B8]">
-                        {currentQuestion.type === 'rating'
-                          ? 'Tips: tekan angka 1–5 atau Enter'
-                          : currentQuestion.type === 'text'
-                            ? 'Boleh dilewati jika tidak ada'
-                            : 'Tekan Enter untuk lanjut'}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={handleBack}
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                        Kembali
+                      </button>
 
                       <div className="flex items-center gap-3 ml-auto">
                         <button
