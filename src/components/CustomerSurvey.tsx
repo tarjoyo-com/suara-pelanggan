@@ -27,6 +27,7 @@ interface CustomerSurveyProps {
   setting: StoreSetting;
   loading: boolean;
   onStageChange?: (stage: SurveyStage) => void;
+  onOpenAdmin?: () => void;
 }
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -64,6 +65,7 @@ export function CustomerSurvey({
   setting,
   loading,
   onStageChange,
+  onOpenAdmin,
 }: CustomerSurveyProps) {
   const [stage, setStage] = useState<SurveyStage>('welcome');
 
@@ -308,7 +310,7 @@ export function CustomerSurvey({
                 </div>
 
                 <div
-                  className={`pt-6 border-t border-[#E2E8F0] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#64748B] ${
+                  className={`pt-6 border-t border-[#E2E8F0] flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#64748B] ${
                     hasHeroImage ? 'mt-auto' : 'justify-center w-full'
                   }`}
                 >
@@ -316,6 +318,18 @@ export function CustomerSurvey({
                     <Lock className="w-3.5 h-3.5 text-[#475569]" />
                     Data &amp; hasil survei rahasia internal
                   </span>
+                  {onOpenAdmin && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <button
+                        type="button"
+                        onClick={onOpenAdmin}
+                        className="font-medium text-[#475569] hover:text-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        Admin Toko
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </motion.section>

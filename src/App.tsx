@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { Lock } from 'lucide-react';
 import { AdminPanel } from './components/admin/AdminPanel';
-import { CustomerSurvey, SurveyStage } from './components/CustomerSurvey';
+import { CustomerSurvey } from './components/CustomerSurvey';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DEFAULT_QUESTIONS, DEFAULT_STORE_SETTING } from './data/defaultSurvey';
 import { auth } from './lib/firebase';
@@ -11,9 +10,21 @@ import { StoreSetting, SurveyQuestion } from './types/survey';
 
 type AppMode = 'survey' | 'admin';
 
+function isAdminRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const hash = window.location.hash.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  const path = window.location.pathname.toLowerCase();
+  return (
+    hash === '#admin' ||
+    params.has('admin') ||
+    path === '/admin' ||
+    path === '/admin/'
+  );
+}
+
 function AppShell() {
-  const [mode, setMode] = useState<AppMode>('survey');
-  const [surveyStage, setSurveyStage] = useState<SurveyStage>('welcome');
+  const [mode, setMode] = useState<AppMode>(() => (isAdminRoute() ? 'admin' : 'survey'));
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
@@ -46,6 +57,42 @@ function AppShell() {
     void loadPublicSurvey();
   }, [loadPublicSurvey]);
 
+  useEffect(() => {
+    const syncRoute = () => {
+      setMode(isAdminRoute() ? 'admin' : 'survey');
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setMode('admin');
+        if (window.location.hash !== '#admin') {
+          window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#admin`);
+        }
+      }
+    };
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  const handleBackToSurvey = () => {
+    setMode('survey');
+    if (typeof window !== 'undefined' && isAdminRoute()) {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('admin');
+      const nextSearch = params.toString();
+      const nextPath = window.location.pathname.toLowerCase().startsWith('/admin')
+        ? '/'
+        : window.location.pathname;
+      window.history.replaceState(null, '', `${nextPath}${nextSearch ? `?${nextSearch}` : ''}`);
+    }
+  };
+
   if (mode === 'admin') {
     return (
       <AdminPanel
@@ -54,12 +101,17 @@ function AppShell() {
         setting={setting}
         onSettingUpdated={setSetting}
         onQuestionsUpdated={loadPublicSurvey}
-        onBackToSurvey={() => setMode('survey')}
+        onBackToSurvey={handleBackToSurvey}
       />
     );
   }
 
-  const isFillingQuestions = surveyStage === 'questions';
+  const handleOpenAdmin = () => {
+    setMode('admin');
+    if (typeof window !== 'undefined' && window.location.hash !== '#admin') {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#admin`);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F8FA]">
@@ -67,27 +119,8 @@ function AppShell() {
         questions={questions}
         setting={setting}
         loading={surveyLoading}
-        onStageChange={setSurveyStage}
+        onOpenAdmin={handleOpenAdmin}
       />
-
-      <footer className="py-6 px-5 sm:px-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs text-[#64748B]">
-        <span>
-          © {new Date().getFullYear()} {setting.storeName}
-        </span>
-        {!isFillingQuestions && (
-          <>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => setMode('admin')}
-              className="inline-flex items-center gap-1.5 font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Lock className="w-3 h-3" />
-              Admin Toko
-            </button>
-          </>
-        )}
-      </footer>
     </div>
   );
 }
