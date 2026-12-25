@@ -7,14 +7,12 @@ import {
   CheckCircle2,
   Loader2,
   Lock,
-  Phone,
   RotateCcw,
   Send,
   Star,
-  User,
 } from 'lucide-react';
 import { HERO_IMAGE_URL } from '../data/defaultSurvey';
-import { normalizeWhatsappInput, submitCustomerResponse } from '../lib/surveyService';
+import { submitCustomerResponse } from '../lib/surveyService';
 import {
   AnswerValue,
   FIELD_LIMITS,
@@ -23,7 +21,7 @@ import {
 } from '../types/survey';
 import { ResilientImage } from './ResilientImage';
 
-export type SurveyStage = 'welcome' | 'identity' | 'questions' | 'submitted';
+export type SurveyStage = 'welcome' | 'questions' | 'submitted';
 
 interface CustomerSurveyProps {
   questions: SurveyQuestion[];
@@ -73,9 +71,6 @@ export function CustomerSurvey({
   useEffect(() => {
     onStageChange?.(stage);
   }, [onStageChange, stage]);
-  const [customerName, setCustomerName] = useState('');
-  const [whatsappNumber, setWhatsappNumber] = useState('');
-  const [identityError, setIdentityError] = useState<string | null>(null);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -104,39 +99,13 @@ export function CustomerSurvey({
 
   const handleStart = () => {
     setDirection(1);
-    setIdentityError(null);
+    setCurrentIndex(0);
     setValidationError(null);
     setSubmitError(null);
-    setStage('identity');
-  };
-
-  const handleIdentityNext = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const cleanName = customerName.trim();
-    const cleanWa = normalizeWhatsappInput(whatsappNumber);
-    const digitsOnly = cleanWa.replace(/\D/g, '');
-
-    if (cleanName.length < 2) {
-      setIdentityError('Mohon masukkan nama lengkap Anda (minimal 2 huruf).');
-      return;
-    }
-    if (digitsOnly.length < 9 || digitsOnly.length > 15) {
-      setIdentityError('Mohon masukkan nomor WhatsApp yang valid (9–15 angka, contoh: 081234567890).');
-      return;
-    }
-
-    setCustomerName(cleanName);
-    setWhatsappNumber(cleanWa);
-    setIdentityError(null);
-    setDirection(1);
-    setCurrentIndex(0);
     setStage('questions');
   };
 
   const handleRestart = () => {
-    setCustomerName('');
-    setWhatsappNumber('');
-    setIdentityError(null);
     setAnswers({});
     setCurrentIndex(0);
     setDirection(1);
@@ -150,10 +119,7 @@ export function CustomerSurvey({
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await submitCustomerResponse(questions, answers, {
-        name: customerName,
-        whatsapp: whatsappNumber,
-      });
+      await submitCustomerResponse(questions, answers);
       setDirection(1);
       setStage('submitted');
     } catch {
@@ -163,7 +129,7 @@ export function CustomerSurvey({
     } finally {
       setIsSubmitting(false);
     }
-  }, [answers, customerName, isSubmitting, questions, whatsappNumber]);
+  }, [answers, isSubmitting, questions]);
 
   const handleNext = useCallback(() => {
     if (!currentQuestion) return;
@@ -189,7 +155,7 @@ export function CustomerSurvey({
       setCurrentIndex((prev) => prev - 1);
     } else {
       setDirection(-1);
-      setStage('identity');
+      setStage('welcome');
     }
   }, [currentIndex]);
 
@@ -310,126 +276,6 @@ export function CustomerSurvey({
                 />
               </div>
             </div>
-          </motion.section>
-        )}
-
-        {stage === 'identity' && (
-          <motion.section
-            key="identity"
-            custom={direction}
-            variants={slideVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: 0.36, ease: smoothEase }}
-            className="w-full max-w-[560px] mx-auto"
-          >
-            <form
-              onSubmit={handleIdentityNext}
-              className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-10"
-              noValidate
-            >
-              <p className="text-xs font-medium text-[#1D4ED8] mb-2">
-                Data Pelanggan · Wajib Diisi
-              </p>
-              <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-[-0.02em] text-[#0F172A] mb-2">
-                Perkenalkan diri Anda terlebih dahulu
-              </h2>
-              <p className="text-sm text-[#64748B] leading-relaxed mb-7">
-                Data nama dan nomor WhatsApp Anda hanya dapat dilihat oleh pengelola{' '}
-                {setting.storeName} untuk keperluan tindak lanjut layanan.
-              </p>
-
-              <div className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="customer-name"
-                    className="block text-xs font-semibold text-[#334155] mb-1.5"
-                  >
-                    Nama Lengkap <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      id="customer-name"
-                      type="text"
-                      required
-                      autoFocus
-                      maxLength={FIELD_LIMITS.customerName}
-                      value={customerName}
-                      onChange={(e) => {
-                        setCustomerName(e.target.value);
-                        setIdentityError(null);
-                      }}
-                      placeholder="Contoh: Budi Santoso"
-                      className="w-full pl-10 pr-4 py-3 text-[15px] bg-[#F8FAFC] focus:bg-white border border-[#CBD5E1] rounded-xl text-[#0F172A] placeholder:text-[#94A3B8] transition-colors"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="customer-wa"
-                    className="block text-xs font-semibold text-[#334155] mb-1.5"
-                  >
-                    Nomor WhatsApp <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      id="customer-wa"
-                      type="tel"
-                      inputMode="tel"
-                      required
-                      maxLength={FIELD_LIMITS.whatsappNumber}
-                      value={whatsappNumber}
-                      onChange={(e) => {
-                        const filtered = e.target.value.replace(/[^0-9+\-\s]/g, '');
-                        setWhatsappNumber(filtered);
-                        setIdentityError(null);
-                      }}
-                      placeholder="Contoh: 081234567890"
-                      className="w-full pl-10 pr-4 py-3 text-[15px] font-mono bg-[#F8FAFC] focus:bg-white border border-[#CBD5E1] rounded-xl text-[#0F172A] placeholder:font-sans placeholder:text-[#94A3B8] transition-colors"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <AnimatePresence>
-                {identityError && (
-                  <motion.p
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="mt-4 text-sm font-medium text-[#DC2626]"
-                    role="alert"
-                  >
-                    {identityError}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-
-              <div className="mt-7 pt-5 border-t border-[#F1F5F9] flex items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDirection(-1);
-                    setStage('welcome');
-                  }}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Kembali
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] active:scale-[0.985] rounded-xl transition-all cursor-pointer whitespace-nowrap"
-                >
-                  Lanjut ke Survei
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </form>
           </motion.section>
         )}
 
@@ -738,7 +584,6 @@ export function CustomerSurvey({
               {setting.thankYouTitle}
             </h2>
             <p className="text-[15px] leading-relaxed text-[#475569] mb-8">
-              Terima kasih, <span className="font-semibold text-[#0F172A]">{customerName}</span>.{' '}
               {setting.thankYouMessage}
             </p>
             <div className="pt-6 border-t border-[#F1F5F9] flex flex-col sm:flex-row items-center justify-center gap-3">

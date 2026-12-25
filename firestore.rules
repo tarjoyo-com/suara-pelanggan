@@ -87,9 +87,9 @@ service cloud.firestore {
           'sourceChoice', 'reasonChoices', 'suggestionText', 'answersMap', 'isSample'
         ])
         && data.submittedAt is timestamp
-        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
-        && data.whatsappNumber is string && data.whatsappNumber.size() >= 8 && data.whatsappNumber.size() <= 25
-        && data.whatsappNumber.matches('^[0-9+\\-\\s]+$')
+        && data.customerName is string && data.customerName.size() <= 100
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 25
+        && (data.whatsappNumber == '' || data.whatsappNumber.matches('^[0-9+\\-\\s]+$'))
         && isValidScore(data.satisfactionScore)
         && isValidScore(data.comfortScore)
         && isValidScore(data.priceScore)

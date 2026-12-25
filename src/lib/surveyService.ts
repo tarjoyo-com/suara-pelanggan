@@ -316,13 +316,13 @@ export function normalizeWhatsappInput(raw: string): string {
 export async function submitCustomerResponse(
   questions: SurveyQuestion[],
   answers: Record<string, AnswerValue>,
-  customer: { name: string; whatsapp: string },
+  customer?: { name?: string; whatsapp?: string },
 ): Promise<void> {
   const id = makeSafeId('resp');
   const path = `responses/${id}`;
 
-  const customerName = clampString(customer.name, FIELD_LIMITS.customerName);
-  const whatsappNumber = normalizeWhatsappInput(customer.whatsapp);
+  let customerName = clampString(customer?.name ?? '', FIELD_LIMITS.customerName);
+  let whatsappNumber = normalizeWhatsappInput(customer?.whatsapp ?? '');
 
   let satisfactionScore = 0;
   let comfortScore = 0;
@@ -376,8 +376,26 @@ export async function submitCustomerResponse(
       case 'suggestion':
         suggestionText = clampString(val, FIELD_LIMITS.suggestionText);
         break;
-      default:
+      default: {
+        // Also populate name/WhatsApp automatically if added as custom text questions
+        if (typeof val === 'string') {
+          const titleLower = q.title.toLowerCase();
+          if (!customerName && titleLower.includes('nama')) {
+            customerName = clampString(val, FIELD_LIMITS.customerName);
+          } else if (
+            !whatsappNumber &&
+            (titleLower.includes('whatsapp') ||
+              titleLower.includes('no. wa') ||
+              titleLower.includes('nomor wa') ||
+              titleLower.includes('telepon') ||
+              titleLower.includes('no hp') ||
+              titleLower.includes('nomor hp'))
+          ) {
+            whatsappNumber = normalizeWhatsappInput(val);
+          }
+        }
         break;
+      }
     }
   }
 

@@ -3,13 +3,16 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   Eye,
   EyeOff,
   Image as ImageIcon,
   Loader2,
+  MonitorPlay,
   Pencil,
   Plus,
   Save,
+  Star,
   Trash2,
   Upload,
   X,
@@ -84,7 +87,26 @@ export function QuestionsEditorTab({
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editorError, setEditorError] = useState<string | null>(null);
+  const [previewData, setPreviewData] = useState<{
+    question: Omit<SurveyQuestion, 'id' | 'createdAt' | 'updatedAt'>;
+    index: number;
+  } | null>(null);
+  const [previewRating, setPreviewRating] = useState<number>(0);
+  const [previewSingle, setPreviewSingle] = useState<string>('');
+  const [previewMulti, setPreviewMulti] = useState<string[]>([]);
+  const [previewText, setPreviewText] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const openPreview = (
+    question: Omit<SurveyQuestion, 'id' | 'createdAt' | 'updatedAt'>,
+    index: number,
+  ) => {
+    setPreviewRating(0);
+    setPreviewSingle('');
+    setPreviewMulti([]);
+    setPreviewText('');
+    setPreviewData({ question, index });
+  };
 
   const [storeFormOpen, setStoreFormOpen] = useState(false);
   const [storeForm, setStoreForm] = useState<Omit<StoreSetting, 'updatedAt'>>({
@@ -381,6 +403,15 @@ export function QuestionsEditorTab({
               </button>
               <button
                 type="button"
+                onClick={() => openPreview(q, index)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE]/70 hover:bg-[#DBEAFE] rounded-lg transition-colors cursor-pointer"
+                title="Lihat pratinjau tampilan pelanggan"
+              >
+                <MonitorPlay className="w-3.5 h-3.5" />
+                Pratinjau
+              </button>
+              <button
+                type="button"
                 onClick={() => openEditModal(q)}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] hover:border-[#BFDBFE] rounded-lg transition-colors cursor-pointer"
               >
@@ -541,14 +572,12 @@ export function QuestionsEditorTab({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
-            onClick={() => setDraft(null)}
           >
             <motion.div
               initial={{ opacity: 0, y: 16, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
               transition={{ duration: 0.22 }}
-              onClick={(e) => e.stopPropagation()}
               className="bg-white border border-[#E2E8F0] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
             >
               <div className="sticky top-0 bg-white border-b border-[#E2E8F0] px-6 py-4 flex items-center justify-between z-10">
@@ -838,27 +867,287 @@ export function QuestionsEditorTab({
                 )}
               </div>
 
-              <div className="sticky bottom-0 bg-white border-t border-[#E2E8F0] px-6 py-4 flex items-center justify-end gap-3">
+              <div className="sticky bottom-0 bg-white border-t border-[#E2E8F0] px-6 py-4 flex items-center justify-between gap-3">
                 <button
                   type="button"
-                  onClick={() => setDraft(null)}
-                  className="px-4 py-2 text-sm font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                  onClick={() =>
+                    openPreview(
+                      {
+                        title: draft.title.trim() || 'Kategori Pertanyaan',
+                        prompt: draft.prompt.trim() || 'Teks pertanyaan akan muncul di sini',
+                        description: draft.description.trim(),
+                        type: draft.type,
+                        options: draft.options.map((o) => o.trim()).filter(Boolean),
+                        minLabel: draft.minLabel.trim(),
+                        maxLabel: draft.maxLabel.trim(),
+                        imageUrl: draft.imageUrl.trim(),
+                        metricKey: draft.metricKey,
+                        order: draft.order,
+                        required: draft.required,
+                        active: draft.active,
+                      },
+                      draft.isCreate ? questions.length : draft.order,
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-lg cursor-pointer whitespace-nowrap"
                 >
-                  Batal
+                  <MonitorPlay className="w-3.5 h-3.5" />
+                  Pratinjau
                 </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setDraft(null)}
+                    className="px-4 py-2 text-sm font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveDraft()}
+                    disabled={saving}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                  >
+                    {saving ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Save className="w-4 h-4" />
+                    )}
+                    Simpan Pertanyaan
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Interactive Customer Preview Modal */}
+      <AnimatePresence>
+        {previewData && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] bg-[#0F172A]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+            onClick={() => setPreviewData(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[960px]"
+            >
+              <div className="flex items-center justify-between text-white mb-3 px-1">
+                <span className="text-xs font-medium text-white/90">
+                  Pratinjau Tampilan Pelanggan · Tidak menyimpan jawaban
+                </span>
                 <button
                   type="button"
-                  onClick={() => void handleSaveDraft()}
-                  disabled={saving}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                  onClick={() => setPreviewData(null)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white/15 hover:bg-white/25 rounded-lg cursor-pointer whitespace-nowrap"
                 >
-                  {saving ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Save className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" />
+                  Tutup Pratinjau
+                </button>
+              </div>
+
+              <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-xl">
+                <div className="h-1 w-full bg-[#EEF2F6]">
+                  <div
+                    className="h-full bg-[#1D4ED8]"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        ((previewData.index + 1) / Math.max(1, questions.length)) * 100,
+                      )}%`,
+                    }}
+                  />
+                </div>
+
+                <div
+                  className={
+                    previewData.question.imageUrl
+                      ? 'grid md:grid-cols-12 items-stretch'
+                      : 'p-6 sm:p-10 md:p-12 max-w-[720px] mx-auto'
+                  }
+                >
+                  {previewData.question.imageUrl && (
+                    <div className="md:col-span-5 min-h-[200px] sm:min-h-[240px] md:min-h-[380px] bg-[#EEF2F6]">
+                      <ResilientImage
+                        src={previewData.question.imageUrl}
+                        alt={previewData.question.title}
+                        className="w-full h-full object-cover"
+                        fallbackLabel={previewData.question.title}
+                      />
+                    </div>
                   )}
-                  Simpan Pertanyaan
-                </button>
+
+                  <div
+                    className={
+                      previewData.question.imageUrl
+                        ? 'md:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between'
+                        : 'flex flex-col'
+                    }
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#1D4ED8] mb-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="truncate">{previewData.question.title}</span>
+                          {!previewData.question.required && (
+                            <>
+                              <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                              <span className="text-[#64748B]">Opsional</span>
+                            </>
+                          )}
+                        </div>
+                        <span className="text-[#64748B] font-mono tabular-nums whitespace-nowrap shrink-0">
+                          {previewData.index + 1} / {Math.max(1, questions.length)}
+                        </span>
+                      </div>
+
+                      <h2 className="font-display text-[clamp(1.35rem,2.4vw,1.85rem)] font-bold leading-[1.24] tracking-[-0.02em] text-[#0F172A] text-balance mb-3">
+                        {previewData.question.prompt}
+                      </h2>
+
+                      {previewData.question.description && (
+                        <p className="text-sm sm:text-[15px] text-[#64748B] leading-relaxed mb-7">
+                          {previewData.question.description}
+                        </p>
+                      )}
+
+                      <div className={!previewData.question.description ? 'mt-6' : ''}>
+                        {previewData.question.type === 'rating' && (
+                          <div>
+                            <div className="grid grid-cols-5 gap-2 sm:gap-3">
+                              {[1, 2, 3, 4, 5].map((num) => {
+                                const selected = previewRating === num;
+                                return (
+                                  <button
+                                    key={num}
+                                    type="button"
+                                    onClick={() => setPreviewRating(num)}
+                                    className={`flex flex-col items-center justify-center py-4 sm:py-5 rounded-xl border transition-all cursor-pointer ${
+                                      selected
+                                        ? 'bg-[#1D4ED8] border-[#1D4ED8] text-white'
+                                        : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#0F172A] hover:border-[#1D4ED8]/60'
+                                    }`}
+                                  >
+                                    <Star
+                                      className={`w-5 h-5 sm:w-6 sm:h-6 mb-2 ${
+                                        selected
+                                          ? 'fill-white text-white'
+                                          : previewRating > 0 && num <= previewRating
+                                            ? 'fill-[#1D4ED8] text-[#1D4ED8]'
+                                            : 'text-[#94A3B8]'
+                                      }`}
+                                      strokeWidth={1.75}
+                                    />
+                                    <span className="font-mono text-base sm:text-lg font-semibold tabular-nums">
+                                      {num}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="flex items-center justify-between text-xs text-[#64748B] mt-3 px-0.5">
+                              <span>{previewData.question.minLabel || 'Sangat Kurang'}</span>
+                              <span>{previewData.question.maxLabel || 'Sangat Baik'}</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {previewData.question.type === 'single_choice' && (
+                          <div className="flex flex-col gap-2.5">
+                            {previewData.question.options.map((opt, idx) => {
+                              const selected = previewSingle === opt;
+                              return (
+                                <button
+                                  key={`${opt}-${idx}`}
+                                  type="button"
+                                  onClick={() => setPreviewSingle(opt)}
+                                  className={`w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                                    selected
+                                      ? 'bg-[#EFF6FF] border-[#1D4ED8] text-[#0F172A]'
+                                      : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#0F172A] hover:bg-white'
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-mono font-semibold shrink-0 ${
+                                      selected
+                                        ? 'bg-[#1D4ED8] text-white'
+                                        : 'bg-white border border-[#CBD5E1] text-[#475569]'
+                                    }`}
+                                  >
+                                    {selected ? (
+                                      <Check className="w-4 h-4" />
+                                    ) : (
+                                      String.fromCharCode(65 + idx)
+                                    )}
+                                  </span>
+                                  <span className="text-sm sm:text-[15px] font-medium leading-snug">
+                                    {opt}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {previewData.question.type === 'multi_choice' && (
+                          <div className="flex flex-col gap-2.5">
+                            {previewData.question.options.map((opt, idx) => {
+                              const selected = previewMulti.includes(opt);
+                              return (
+                                <button
+                                  key={`${opt}-${idx}`}
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewMulti((prev) =>
+                                      prev.includes(opt)
+                                        ? prev.filter((item) => item !== opt)
+                                        : [...prev, opt],
+                                    )
+                                  }
+                                  className={`w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                                    selected
+                                      ? 'bg-[#EFF6FF] border-[#1D4ED8] text-[#0F172A]'
+                                      : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#0F172A] hover:bg-white'
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
+                                      selected
+                                        ? 'bg-[#1D4ED8] text-white'
+                                        : 'bg-white border border-[#CBD5E1]'
+                                    }`}
+                                  >
+                                    {selected && <Check className="w-3.5 h-3.5" />}
+                                  </span>
+                                  <span className="text-sm sm:text-[15px] font-medium leading-snug">
+                                    {opt}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {previewData.question.type === 'text' && (
+                          <textarea
+                            rows={4}
+                            value={previewText}
+                            onChange={(e) => setPreviewText(e.target.value)}
+                            placeholder="Pelanggan akan mengetik jawaban di sini..."
+                            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-4 py-3.5 text-[15px] text-[#0F172A] placeholder:text-[#94A3B8] resize-none"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </motion.div>
           </motion.div>

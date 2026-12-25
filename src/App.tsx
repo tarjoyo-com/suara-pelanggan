@@ -59,29 +59,10 @@ function AppShell() {
     );
   }
 
-  const hideHeader = surveyStage === 'identity' || surveyStage === 'questions';
+  const isFillingQuestions = surveyStage === 'questions';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F8FA]">
-      {!hideHeader && (
-        <header className="sticky top-0 z-30 bg-[#F6F8FA]/90 backdrop-blur-md border-b border-[#E2E8F0]">
-          <div className="max-w-[1160px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
-            <span className="font-display text-lg font-bold tracking-[-0.02em] text-[#0F172A] whitespace-nowrap shrink-0">
-              {setting.storeName}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setMode('admin')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#475569] hover:text-[#0F172A] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              Admin Toko
-            </button>
-          </div>
-        </header>
-      )}
-
       <CustomerSurvey
         questions={questions}
         setting={setting}
@@ -89,8 +70,23 @@ function AppShell() {
         onStageChange={setSurveyStage}
       />
 
-      <footer className="py-6 px-5 sm:px-8 text-center text-xs text-[#64748B]">
-        © {new Date().getFullYear()} {setting.storeName} · Penjualan Laptop, Komputer &amp; Aksesoris
+      <footer className="py-6 px-5 sm:px-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs text-[#64748B]">
+        <span>
+          © {new Date().getFullYear()} {setting.storeName} · Penjualan Laptop, Komputer &amp; Aksesoris
+        </span>
+        {!isFillingQuestions && (
+          <>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => setMode('admin')}
+              className="inline-flex items-center gap-1.5 font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Lock className="w-3 h-3" />
+              Admin Toko
+            </button>
+          </>
+        )}
       </footer>
     </div>
   );

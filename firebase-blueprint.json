@@ -96,16 +96,16 @@
         },
         "customerName": {
           "type": "string",
-          "description": "Required customer full name.",
-          "minLength": 1,
+          "description": "Customer full name (optional if captured as custom question).",
+          "minLength": 0,
           "maxLength": 100
         },
         "whatsappNumber": {
           "type": "string",
-          "description": "Required customer WhatsApp number.",
-          "minLength": 8,
+          "description": "Customer WhatsApp number (optional if captured as custom question).",
+          "minLength": 0,
           "maxLength": 25,
-          "pattern": "^[0-9+\\-\\s]+$"
+          "pattern": "^$|^[0-9+\\-\\s]+$"
         },
         "satisfactionScore": {
           "type": "number",
