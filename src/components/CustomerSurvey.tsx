@@ -11,7 +11,6 @@ import {
   Send,
   Star,
 } from 'lucide-react';
-import { HERO_IMAGE_URL } from '../data/defaultSurvey';
 import { submitCustomerResponse } from '../lib/surveyService';
 import {
   AnswerValue,
@@ -30,7 +29,7 @@ interface CustomerSurveyProps {
   onStageChange?: (stage: SurveyStage) => void;
 }
 
-const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
+const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
 const RATING_LABELS: Record<number, string> = {
   1: 'Sangat Kurang',
@@ -227,57 +226,98 @@ export function CustomerSurvey({
   return (
     <main className="flex-1 flex flex-col justify-center w-full max-w-[1160px] mx-auto px-5 sm:px-8 py-8 sm:py-12">
       <AnimatePresence mode="wait" custom={direction}>
-        {stage === 'welcome' && (
-          <motion.section
-            key="welcome"
-            custom={direction}
-            variants={slideVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: 0.42, ease: smoothEase }}
-            className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-stretch"
-          >
-            <div className="lg:col-span-6 flex flex-col justify-center py-4 lg:py-8">
-              <h1 className="font-display text-[clamp(2rem,3.6vw,3.1rem)] font-bold leading-[1.12] tracking-[-0.025em] text-[#0F172A] text-balance mb-5">
-                {setting.welcomeTitle}
-              </h1>
-              <p className="text-base sm:text-[17px] leading-[1.65] text-[#475569] max-w-[50ch] mb-8">
-                {setting.welcomeSubtitle}
-              </p>
+        {stage === 'welcome' && (() => {
+          const welcomeImageUrl = setting.heroImageUrl?.trim() ?? '';
+          const hasHeroImage = welcomeImageUrl.length > 0;
+          return (
+            <motion.section
+              key="welcome"
+              custom={direction}
+              variants={slideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.42, ease: smoothEase }}
+              className={
+                hasHeroImage
+                  ? 'grid lg:grid-cols-12 gap-8 lg:gap-12 items-stretch'
+                  : 'max-w-[680px] mx-auto w-full text-center'
+              }
+            >
+              {hasHeroImage && (
+                <div className="lg:col-span-6 flex">
+                  <div className="relative w-full min-h-[260px] sm:min-h-[360px] lg:min-h-[440px] rounded-2xl overflow-hidden bg-transparent flex items-center justify-center">
+                    <ResilientImage
+                      src={welcomeImageUrl}
+                      alt={setting.storeName || 'Foto halaman awal survei'}
+                      className={
+                        welcomeImageUrl.startsWith('data:image/webp') ||
+                        welcomeImageUrl.startsWith('data:image/png') ||
+                        /\.png(\?|$)/i.test(welcomeImageUrl) ||
+                        /\.webp(\?|$)/i.test(welcomeImageUrl)
+                          ? 'w-full h-full object-contain'
+                          : 'w-full h-full object-cover rounded-2xl'
+                      }
+                      fallbackLabel={setting.storeName}
+                    />
+                  </div>
+                </div>
+              )}
 
-              <div className="flex flex-wrap items-center gap-5 mb-8">
-                <button
-                  type="button"
-                  onClick={handleStart}
-                  disabled={total === 0}
-                  className="group inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-[15px] font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] active:scale-[0.985] rounded-xl transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              <div
+                className={
+                  hasHeroImage
+                    ? 'lg:col-span-6 flex flex-col justify-start pt-0 pb-2'
+                    : 'flex flex-col items-center justify-start py-4 sm:py-8'
+                }
+              >
+                <p className="font-display text-lg sm:text-xl font-medium text-[#64748B] mb-6 sm:mb-8">
+                  Selamat Datang
+                </p>
+                <h1 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-[-0.02em] text-[#0F172A] text-balance mb-2">
+                  {setting.welcomeTitle}
+                </h1>
+                <p className="font-display text-[clamp(2.1rem,4vw,3.35rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#1D4ED8] mb-5">
+                  {setting.storeName}
+                </p>
+                <p
+                  className={`text-base sm:text-[17px] leading-[1.65] text-[#475569] max-w-[50ch] mb-8 ${
+                    hasHeroImage ? '' : 'mx-auto'
+                  }`}
                 >
-                  Mulai Survei
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                </button>
-              </div>
+                  {setting.welcomeSubtitle}
+                </p>
 
-              <div className="pt-6 border-t border-[#E2E8F0] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#64748B]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-[#475569]" />
-                  Data &amp; hasil survei rahasia internal
-                </span>
-              </div>
-            </div>
+                <div
+                  className={`flex flex-wrap items-center gap-5 mb-8 ${
+                    hasHeroImage ? '' : 'justify-center'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={handleStart}
+                    disabled={total === 0}
+                    className="group inline-flex items-center justify-center gap-2.5 px-8 py-3.5 text-[15px] font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] active:scale-[0.985] rounded-full transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  >
+                    Mulai Survei
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  </button>
+                </div>
 
-            <div className="lg:col-span-6 flex">
-              <div className="relative w-full min-h-[260px] sm:min-h-[360px] lg:min-h-[440px] rounded-2xl overflow-hidden bg-[#E2E8F0]">
-                <ResilientImage
-                  src={HERO_IMAGE_URL}
-                  alt="Interior showroom laptop dan komputer Turja Computer"
-                  className="w-full h-full object-cover"
-                  fallbackLabel="Turja Computer Showroom"
-                />
+                <div
+                  className={`pt-6 border-t border-[#E2E8F0] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#64748B] ${
+                    hasHeroImage ? 'mt-auto' : 'justify-center w-full'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-[#475569]" />
+                    Data &amp; hasil survei rahasia internal
+                  </span>
+                </div>
               </div>
-            </div>
-          </motion.section>
-        )}
+            </motion.section>
+          );
+        })()}
 
         {stage === 'questions' && currentQuestion && (
           <motion.section
@@ -310,7 +350,7 @@ export function CustomerSurvey({
                   className={
                     currentQuestion.imageUrl
                       ? 'grid md:grid-cols-12 items-stretch'
-                      : 'p-6 sm:p-10 md:p-12 max-w-[720px] mx-auto'
+                      : 'p-6 sm:p-10 md:p-12'
                   }
                 >
                   {currentQuestion.imageUrl && (
@@ -347,7 +387,7 @@ export function CustomerSurvey({
                         </span>
                       </div>
 
-                      <h2 className="font-display text-[clamp(1.35rem,2.4vw,1.85rem)] font-bold leading-[1.24] tracking-[-0.02em] text-[#0F172A] text-balance mb-3">
+                      <h2 className="font-display text-[clamp(1.35rem,2.4vw,1.85rem)] font-bold leading-[1.24] tracking-[-0.02em] text-[#0F172A] mb-3">
                         {currentQuestion.prompt}
                       </h2>
 
@@ -412,7 +452,7 @@ export function CustomerSurvey({
                               const selected = currentAnswer === opt;
                               return (
                                 <motion.button
-                                  key={opt}
+                                  key={`${idx}-${opt}`}
                                   type="button"
                                   whileTap={{ scale: 0.99 }}
                                   onClick={() => setAnswer(currentQuestion.id, opt)}
@@ -443,14 +483,14 @@ export function CustomerSurvey({
 
                         {currentQuestion.type === 'multi_choice' && (
                           <div className="flex flex-col gap-2.5">
-                            {currentQuestion.options.map((opt) => {
+                            {currentQuestion.options.map((opt, idx) => {
                               const selectedList = Array.isArray(currentAnswer)
                                 ? (currentAnswer as string[])
                                 : [];
                               const selected = selectedList.includes(opt);
                               return (
                                 <motion.button
-                                  key={opt}
+                                  key={`${idx}-${opt}`}
                                   type="button"
                                   whileTap={{ scale: 0.99 }}
                                   onClick={() => toggleMultiChoice(currentQuestion.id, opt)}

@@ -27,7 +27,7 @@
         },
         "options": {
           "type": "array",
-          "description": "Choice options for single_choice or multi_choice questions (max 12)."
+          "description": "Choice options for single_choice or multi_choice questions (max 5)."
         },
         "minLabel": {
           "type": "string",
@@ -130,7 +130,7 @@
         },
         "reasonChoices": {
           "type": "array",
-          "description": "Reasons the customer visited the store (max 12)."
+          "description": "Reasons the customer visited the store (max 5)."
         },
         "suggestionText": {
           "type": "string",
@@ -226,6 +226,11 @@
           "type": "string",
           "description": "Short intro text on survey welcome screen.",
           "maxLength": 400
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "description": "Optional hero image URL or compressed JPG/PNG/WebP data URL displayed on survey welcome screen; empty string hides the photo.",
+          "maxLength": 450000
         },
         "thankYouTitle": {
           "type": "string",

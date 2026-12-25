@@ -30,6 +30,7 @@ export const DEFAULT_STORE_SETTING: StoreSetting = {
   welcomeTitle: 'Bagaimana pengalaman Anda di Turja Computer?',
   welcomeSubtitle:
     'Bantu kami terus meningkatkan kualitas layanan, pilihan laptop, komputer, dan aksesoris. Survei singkat ini hanya memerlukan waktu sekitar satu menit.',
+  heroImageUrl: HERO_IMAGE_URL,
   thankYouTitle: 'Terima kasih atas penilaian Anda',
   thankYouMessage:
     'Masukan Anda telah kami terima dengan aman dan akan menjadi bahan evaluasi langsung bagi tim Turja Computer. Hasil survei bersifat internal dan hanya dapat diakses oleh pengelola toko.',

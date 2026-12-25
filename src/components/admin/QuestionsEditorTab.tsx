@@ -18,7 +18,11 @@ import {
   X,
 } from 'lucide-react';
 import { STORE_GALLERY_IMAGES } from '../../data/defaultSurvey';
-import { uploadImageToStorage } from '../../lib/surveyService';
+import {
+  compressImageToDataUrl,
+  isImageDataUrl,
+  uploadImageToStorage,
+} from '../../lib/surveyService';
 import {
   FIELD_LIMITS,
   QuestionType,
@@ -114,9 +118,13 @@ export function QuestionsEditorTab({
     storeName: setting.storeName,
     welcomeTitle: setting.welcomeTitle,
     welcomeSubtitle: setting.welcomeSubtitle,
+    heroImageUrl: setting.heroImageUrl ?? '',
     thankYouTitle: setting.thankYouTitle,
     thankYouMessage: setting.thankYouMessage,
   });
+  const [uploadingHero, setUploadingHero] = useState(false);
+  const [heroUploadNotice, setHeroUploadNotice] = useState<string | null>(null);
+  const heroFileInputRef = useRef<HTMLInputElement>(null);
   const [savingSetting, setSavingSetting] = useState(false);
   const [settingSavedMsg, setSettingSavedMsg] = useState(false);
 
@@ -214,17 +222,34 @@ export function QuestionsEditorTab({
     }
   };
 
+  const getEffectiveOptions = (d: DraftQuestion): string[] => {
+    const base = d.options.map((o) => o.trim()).filter(Boolean);
+    const pending = newOptionText.trim().slice(0, FIELD_LIMITS.optionLabel);
+    if ((d.type === 'single_choice' || d.type === 'multi_choice') && pending) {
+      return [...base, pending];
+    }
+    return base;
+  };
+
   const handleSaveDraft = async () => {
     if (!draft) return;
     if (!draft.title.trim() || !draft.prompt.trim()) {
       setEditorError('Judul kategori dan teks pertanyaan wajib diisi.');
       return;
     }
+    const effectiveOptions = getEffectiveOptions(draft);
     if (
       (draft.type === 'single_choice' || draft.type === 'multi_choice') &&
-      draft.options.filter((o) => o.trim()).length < 2
+      effectiveOptions.length < 2
     ) {
       setEditorError('Tambahkan minimal 2 pilihan jawaban.');
+      return;
+    }
+    if (
+      (draft.type === 'single_choice' || draft.type === 'multi_choice') &&
+      effectiveOptions.length > FIELD_LIMITS.maxOptions
+    ) {
+      setEditorError(`Maksimal ${FIELD_LIMITS.maxOptions} pilihan jawaban per pertanyaan.`);
       return;
     }
 
@@ -239,7 +264,10 @@ export function QuestionsEditorTab({
           prompt: draft.prompt.trim(),
           description: draft.description.trim(),
           type: draft.type,
-          options: draft.options.map((o) => o.trim()).filter(Boolean),
+          options:
+            draft.type === 'single_choice' || draft.type === 'multi_choice'
+              ? effectiveOptions
+              : [],
           minLabel: draft.minLabel.trim(),
           maxLabel: draft.maxLabel.trim(),
           imageUrl: draft.imageUrl.trim(),
@@ -250,6 +278,7 @@ export function QuestionsEditorTab({
         },
         draft.isCreate,
       );
+      setNewOptionText('');
       setDraft(null);
     } catch {
       setEditorError('Gagal menyimpan pertanyaan. Periksa koneksi atau izin admin Anda.');
@@ -258,13 +287,61 @@ export function QuestionsEditorTab({
     }
   };
 
+  const handleHeroFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const lowerName = file.name.toLowerCase();
+    const isAllowedMime =
+      file.type === 'image/jpeg' ||
+      file.type === 'image/jpg' ||
+      file.type === 'image/png' ||
+      file.type === 'image/webp';
+    const isAllowedExt =
+      lowerName.endsWith('.jpg') ||
+      lowerName.endsWith('.jpeg') ||
+      lowerName.endsWith('.png') ||
+      lowerName.endsWith('.webp');
+    if (!isAllowedMime && !isAllowedExt) {
+      setHeroUploadNotice('Mohon pilih file gambar berformat JPG, JPEG, PNG, atau WebP.');
+      if (heroFileInputRef.current) heroFileInputRef.current.value = '';
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setHeroUploadNotice('Ukuran file gambar maksimal 10 MB.');
+      if (heroFileInputRef.current) heroFileInputRef.current.value = '';
+      return;
+    }
+    setUploadingHero(true);
+    setHeroUploadNotice(null);
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      const approxKb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+      setStoreForm((prev) => ({ ...prev, heroImageUrl: dataUrl }));
+      setHeroUploadNotice(
+        `Foto "${file.name}" siap dipakai (${approxKb} KB). Klik Simpan Perubahan untuk menerapkan ke halaman awal.`,
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Gagal memproses gambar. Pastikan file berupa JPG atau PNG yang tidak rusak.';
+      setHeroUploadNotice(msg);
+    } finally {
+      setUploadingHero(false);
+      if (heroFileInputRef.current) heroFileInputRef.current.value = '';
+    }
+  };
+
   const handleSaveStoreCopy = async () => {
     setSavingSetting(true);
     setSettingSavedMsg(false);
+    setHeroUploadNotice(null);
     try {
       await onSaveSetting(storeForm);
       setSettingSavedMsg(true);
       setTimeout(() => setSettingSavedMsg(false), 3000);
+    } catch {
+      setHeroUploadNotice('Gagal menyimpan pengaturan. Periksa koneksi internet atau izin admin Anda.');
     } finally {
       setSavingSetting(false);
     }
@@ -457,28 +534,134 @@ export function QuestionsEditorTab({
               storeName: setting.storeName,
               welcomeTitle: setting.welcomeTitle,
               welcomeSubtitle: setting.welcomeSubtitle,
+              heroImageUrl: setting.heroImageUrl ?? '',
               thankYouTitle: setting.thankYouTitle,
               thankYouMessage: setting.thankYouMessage,
             });
+            setHeroUploadNotice(null);
             setStoreFormOpen((prev) => !prev);
           }}
           className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer"
         >
           <div>
             <h3 className="font-display text-sm font-bold text-[#0F172A]">
-              Pengaturan Teks Sambutan &amp; Penutup Survei
+              Pengaturan Halaman Awal &amp; Penutup Survei
             </h3>
             <p className="text-xs text-[#64748B] mt-0.5">
-              Ubah kalimat di halaman awal dan halaman terima kasih pelanggan.
+              Ubah atau hapus foto halaman awal serta kalimat sambutan dan terima kasih pelanggan.
             </p>
           </div>
           <span className="text-xs font-medium text-[#1D4ED8] whitespace-nowrap">
-            {storeFormOpen ? 'Tutup' : 'Ubah Teks'}
+            {storeFormOpen ? 'Tutup' : 'Ubah Pengaturan'}
           </span>
         </button>
 
         {storeFormOpen && (
-          <div className="px-5 pb-5 pt-2 border-t border-[#F1F5F9] space-y-4">
+          <div className="px-5 pb-5 pt-3 border-t border-[#F1F5F9] space-y-5">
+            {/* Welcome Hero Photo Picker */}
+            <div className="pb-5 border-b border-[#F1F5F9]">
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-semibold text-[#475569]">
+                  Foto Halaman Awal
+                </label>
+                {storeForm.heroImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStoreForm({ ...storeForm, heroImageUrl: '' });
+                      setHeroUploadNotice(null);
+                    }}
+                    className="text-xs font-medium text-[#DC2626] hover:underline cursor-pointer"
+                  >
+                    Hapus Foto
+                  </button>
+                )}
+              </div>
+
+              {storeForm.heroImageUrl ? (
+                <div className="mb-3 h-44 w-full sm:max-w-md rounded-xl overflow-hidden bg-[#F1F5F9] border border-[#E2E8F0]">
+                  <ResilientImage
+                    src={storeForm.heroImageUrl}
+                    alt="Pratinjau foto halaman awal"
+                    className="w-full h-full object-cover"
+                    fallbackLabel="Pratinjau foto tidak dapat dimuat"
+                  />
+                </div>
+              ) : (
+                <div className="mb-3 px-4 py-5 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-xs text-[#64748B]">
+                  Tidak ada foto yang ditampilkan di halaman awal. Pilih gambar dari galeri, tempel URL, atau unggah foto baru untuk menampilkannya kembali.
+                </div>
+              )}
+
+              <p className="text-xs text-[#64748B] mb-2">Pilih dari Galeri Foto Toko:</p>
+              <div className="grid grid-cols-4 sm:max-w-md gap-2 mb-3">
+                {STORE_GALLERY_IMAGES.map((img) => {
+                  const active = storeForm.heroImageUrl === img.url;
+                  return (
+                    <button
+                      key={img.id}
+                      type="button"
+                      onClick={() => {
+                        setStoreForm({ ...storeForm, heroImageUrl: img.url });
+                        setHeroUploadNotice(null);
+                      }}
+                      className={`group relative h-16 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                        active ? 'border-[#1D4ED8]' : 'border-transparent hover:border-[#CBD5E1]'
+                      }`}
+                      title={img.label}
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.label}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  ref={heroFileInputRef}
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                  onChange={(e) => void handleHeroFileUpload(e)}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => heroFileInputRef.current?.click()}
+                  disabled={uploadingHero}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-60"
+                >
+                  {uploadingHero ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  Upload JPG / PNG
+                </button>
+                <input
+                  type="url"
+                  maxLength={FIELD_LIMITS.imageUrl}
+                  value={isImageDataUrl(storeForm.heroImageUrl) ? '' : (storeForm.heroImageUrl ?? '')}
+                  onChange={(e) => {
+                    setStoreForm({ ...storeForm, heroImageUrl: e.target.value });
+                    setHeroUploadNotice(null);
+                  }}
+                  placeholder={
+                    isImageDataUrl(storeForm.heroImageUrl)
+                      ? 'Foto dari laptop sudah dipilih (atau tempel URL baru)'
+                      : 'Atau tempel URL gambar (https://...)'
+                  }
+                  className="flex-1 px-3 py-2 text-xs border border-[#CBD5E1] rounded-lg"
+                />
+              </div>
+              {heroUploadNotice && (
+                <p className="text-xs text-[#475569] mt-2">{heroUploadNotice}</p>
+              )}
+            </div>
+
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-[#475569] mb-1.5">
@@ -558,7 +741,7 @@ export function QuestionsEditorTab({
                 ) : (
                   <Save className="w-3.5 h-3.5" />
                 )}
-                Simpan Teks
+                Simpan Perubahan
               </button>
             </div>
           </div>
@@ -695,6 +878,9 @@ export function QuestionsEditorTab({
                     <div className="space-y-2 mb-3">
                       {draft.options.map((opt, idx) => (
                         <div key={idx} className="flex items-center gap-2">
+                          <span className="w-6 text-center text-xs font-mono font-semibold text-[#64748B] shrink-0">
+                            {idx + 1}.
+                          </span>
                           <input
                             type="text"
                             maxLength={FIELD_LIMITS.optionLabel}
@@ -726,6 +912,7 @@ export function QuestionsEditorTab({
                       <input
                         type="text"
                         maxLength={FIELD_LIMITS.optionLabel}
+                        disabled={draft.options.length >= FIELD_LIMITS.maxOptions}
                         value={newOptionText}
                         onChange={(e) => setNewOptionText(e.target.value)}
                         onKeyDown={(e) => {
@@ -734,17 +921,33 @@ export function QuestionsEditorTab({
                             handleAddOption();
                           }
                         }}
-                        placeholder="Tambah pilihan baru..."
-                        className="flex-1 px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
+                        placeholder={
+                          draft.options.length >= FIELD_LIMITS.maxOptions
+                            ? `Batas maksimal ${FIELD_LIMITS.maxOptions} pilihan tercapai`
+                            : 'Tambah pilihan baru...'
+                        }
+                        className="flex-1 px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg disabled:bg-[#F8FAFC] disabled:text-[#94A3B8] disabled:cursor-not-allowed"
                       />
                       <button
                         type="button"
+                        disabled={draft.options.length >= FIELD_LIMITS.maxOptions}
                         onClick={handleAddOption}
-                        className="px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-[#F1F5F9] hover:bg-[#E2E8F0] rounded-lg cursor-pointer whitespace-nowrap"
+                        className="px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-[#F1F5F9] hover:bg-[#E2E8F0] rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Tambah
                       </button>
                     </div>
+                    {draft.options.length >= FIELD_LIMITS.maxOptions ? (
+                      <p className="text-xs text-[#64748B] mt-1.5">
+                        Maksimal {FIELD_LIMITS.maxOptions} pilihan jawaban per pertanyaan.
+                      </p>
+                    ) : (
+                      newOptionText.trim() && (
+                        <p className="text-xs text-[#1D4ED8] mt-1.5">
+                          Klik <strong>Tambah</strong> atau langsung tekan <strong>Simpan</strong> agar pilihan ini ikut tersimpan.
+                        </p>
+                      )
+                    )}
                   </div>
                 )}
 
@@ -879,7 +1082,7 @@ export function QuestionsEditorTab({
                         prompt: draft.prompt.trim() || 'Teks pertanyaan akan muncul di sini',
                         description: draft.description.trim(),
                         type: draft.type,
-                        options: draft.options.map((o) => o.trim()).filter(Boolean),
+                        options: getEffectiveOptions(draft).slice(0, FIELD_LIMITS.maxOptions),
                         minLabel: draft.minLabel.trim(),
                         maxLabel: draft.maxLabel.trim(),
                         imageUrl: draft.imageUrl.trim(),
@@ -973,7 +1176,7 @@ export function QuestionsEditorTab({
                   className={
                     previewData.question.imageUrl
                       ? 'grid md:grid-cols-12 items-stretch'
-                      : 'p-6 sm:p-10 md:p-12 max-w-[720px] mx-auto'
+                      : 'p-6 sm:p-10 md:p-12'
                   }
                 >
                   {previewData.question.imageUrl && (
@@ -1010,7 +1213,7 @@ export function QuestionsEditorTab({
                         </span>
                       </div>
 
-                      <h2 className="font-display text-[clamp(1.35rem,2.4vw,1.85rem)] font-bold leading-[1.24] tracking-[-0.02em] text-[#0F172A] text-balance mb-3">
+                      <h2 className="font-display text-[clamp(1.35rem,2.4vw,1.85rem)] font-bold leading-[1.24] tracking-[-0.02em] text-[#0F172A] mb-3">
                         {previewData.question.prompt}
                       </h2>
 

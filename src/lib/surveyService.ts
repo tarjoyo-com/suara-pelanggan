@@ -124,6 +124,10 @@ export async function fetchStoreSetting(): Promise<StoreSetting> {
       storeName: clampString(data.storeName, FIELD_LIMITS.storeName) || DEFAULT_STORE_SETTING.storeName,
       welcomeTitle: clampString(data.welcomeTitle, FIELD_LIMITS.welcomeTitle) || DEFAULT_STORE_SETTING.welcomeTitle,
       welcomeSubtitle: clampString(data.welcomeSubtitle, FIELD_LIMITS.welcomeSubtitle) || DEFAULT_STORE_SETTING.welcomeSubtitle,
+      heroImageUrl:
+        typeof data.heroImageUrl === 'string'
+          ? clampString(data.heroImageUrl, FIELD_LIMITS.heroImageUrl)
+          : DEFAULT_STORE_SETTING.heroImageUrl,
       thankYouTitle: clampString(data.thankYouTitle, FIELD_LIMITS.thankYouTitle) || DEFAULT_STORE_SETTING.thankYouTitle,
       thankYouMessage: clampString(data.thankYouMessage, FIELD_LIMITS.thankYouMessage) || DEFAULT_STORE_SETTING.thankYouMessage,
       updatedAt: toDateOrNull(data.updatedAt),
@@ -133,12 +137,27 @@ export async function fetchStoreSetting(): Promise<StoreSetting> {
   }
 }
 
+function sanitizeHeroImageUrl(raw: string | undefined): string {
+  const cleaned = clampString(raw ?? '', FIELD_LIMITS.heroImageUrl);
+  if (!cleaned) return '';
+  if (
+    cleaned.startsWith('https://') ||
+    cleaned.startsWith('http://') ||
+    cleaned.startsWith('/src/assets/images/') ||
+    /^data:image\/(jpeg|jpg|png|webp);base64,/.test(cleaned)
+  ) {
+    return cleaned;
+  }
+  return '';
+}
+
 export async function saveStoreSetting(setting: Omit<StoreSetting, 'updatedAt'>): Promise<void> {
   const path = 'settings/store';
   const payload = {
     storeName: clampString(setting.storeName, FIELD_LIMITS.storeName) || 'Turja Computer',
     welcomeTitle: clampString(setting.welcomeTitle, FIELD_LIMITS.welcomeTitle) || DEFAULT_STORE_SETTING.welcomeTitle,
     welcomeSubtitle: clampString(setting.welcomeSubtitle, FIELD_LIMITS.welcomeSubtitle),
+    heroImageUrl: sanitizeHeroImageUrl(setting.heroImageUrl),
     thankYouTitle: clampString(setting.thankYouTitle, FIELD_LIMITS.thankYouTitle) || DEFAULT_STORE_SETTING.thankYouTitle,
     thankYouMessage: clampString(setting.thankYouMessage, FIELD_LIMITS.thankYouMessage),
     updatedAt: serverTimestamp(),
@@ -475,6 +494,68 @@ export async function seedSampleResponsesAdmin(): Promise<void> {
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export function isImageDataUrl(val?: string): boolean {
+  return typeof val === 'string' && val.startsWith('data:image/');
+}
+
+export async function compressImageToDataUrl(
+  file: File,
+  maxChars = 420000,
+): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('File gambar tidak dapat dibaca.'));
+      el.src = objectUrl;
+    });
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Browser tidak mendukung pemrosesan gambar.');
+    }
+
+    const attempts: Array<{ maxDim: number; qualities: number[]; mime: 'image/webp' | 'image/jpeg' }> = [
+      { maxDim: 1080, qualities: [0.84, 0.74, 0.64, 0.54], mime: 'image/webp' },
+      { maxDim: 800, qualities: [0.78, 0.66, 0.54, 0.44], mime: 'image/webp' },
+      { maxDim: 1080, qualities: [0.82, 0.72, 0.6, 0.5], mime: 'image/jpeg' },
+      { maxDim: 800, qualities: [0.76, 0.64, 0.52, 0.42], mime: 'image/jpeg' },
+    ];
+
+    for (const attempt of attempts) {
+      const scale = Math.min(1, attempt.maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+      const height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+      canvas.width = width;
+      canvas.height = height;
+
+      ctx.clearRect(0, 0, width, height);
+      if (attempt.mime === 'image/jpeg') {
+        ctx.fillStyle = '#F6F8FA';
+        ctx.fillRect(0, 0, width, height);
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+
+      for (const quality of attempt.qualities) {
+        const dataUrl = canvas.toDataURL(attempt.mime, quality);
+        if (
+          dataUrl.startsWith('data:image/') &&
+          dataUrl.length <= maxChars &&
+          dataUrl.length <= FIELD_LIMITS.heroImageUrl
+        ) {
+          return dataUrl;
+        }
+      }
+    }
+
+    throw new Error('Ukuran gambar terlalu besar setelah dikompres. Coba gunakan foto lain yang lebih kecil.');
+  } finally {
+    URL.revokeObjectURL(objectUrl);
   }
 }
 

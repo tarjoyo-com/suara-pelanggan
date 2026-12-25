@@ -50,6 +50,7 @@ export interface StoreSetting {
   storeName: string;
   welcomeTitle: string;
   welcomeSubtitle: string;
+  heroImageUrl?: string;
   thankYouTitle: string;
   thankYouMessage: string;
   updatedAt?: Date | null;
@@ -63,9 +64,10 @@ export const FIELD_LIMITS = {
   questionPrompt: 300,
   questionDescription: 300,
   optionLabel: 120,
-  maxOptions: 12,
+  maxOptions: 5,
   scaleLabel: 60,
   imageUrl: 500,
+  heroImageUrl: 450000,
   metricKey: 50,
   sourceChoice: 120,
   shortText: 200,
