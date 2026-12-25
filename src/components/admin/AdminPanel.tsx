@@ -197,9 +197,32 @@ export function AdminPanel({
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (!msg.includes('popup-closed-by-user')) {
-        setLoginError('Gagal masuk dengan Google. Pastikan pop-up browser tidak diblokir.');
+      const code =
+        err && typeof err === 'object' && 'code' in err && typeof err.code === 'string'
+          ? err.code
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname || 'domain ini';
+        setLoginError(
+          `Domain "${host}" belum diizinkan di Firebase Authentication (Authorized domains). Tambahkan domain tersebut di Firebase Console.`,
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setLoginError(
+          'Pop-up login diblokir oleh browser. Izinkan pop-up untuk situs ini lalu klik tombol lagi.',
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setLoginError(
+          'Metode login Google belum diaktifkan di Firebase Console (Authentication → Sign-in method).',
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setLoginError('Koneksi internet bermasalah. Periksa jaringan Anda lalu coba lagi.');
+      } else {
+        setLoginError(
+          `Gagal masuk dengan Google${code ? ` (${code})` : ''}. Coba buka aplikasi di tab browser baru atau izinkan pop-up.`,
+        );
       }
     } finally {
       setLoginLoading(false);
