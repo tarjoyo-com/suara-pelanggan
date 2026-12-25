@@ -137,8 +137,8 @@ export async function fetchStoreSetting(): Promise<StoreSetting> {
   }
 }
 
-function sanitizeHeroImageUrl(raw: string | undefined): string {
-  const cleaned = clampString(raw ?? '', FIELD_LIMITS.heroImageUrl);
+function sanitizeImageUrl(raw: string | undefined, maxLen: number): string {
+  const cleaned = clampString(raw ?? '', maxLen);
   if (!cleaned) return '';
   if (
     cleaned.startsWith('https://') ||
@@ -157,7 +157,7 @@ export async function saveStoreSetting(setting: Omit<StoreSetting, 'updatedAt'>)
     storeName: clampString(setting.storeName, FIELD_LIMITS.storeName) || 'Turja Computer',
     welcomeTitle: clampString(setting.welcomeTitle, FIELD_LIMITS.welcomeTitle) || DEFAULT_STORE_SETTING.welcomeTitle,
     welcomeSubtitle: clampString(setting.welcomeSubtitle, FIELD_LIMITS.welcomeSubtitle),
-    heroImageUrl: sanitizeHeroImageUrl(setting.heroImageUrl),
+    heroImageUrl: sanitizeImageUrl(setting.heroImageUrl, FIELD_LIMITS.heroImageUrl),
     thankYouTitle: clampString(setting.thankYouTitle, FIELD_LIMITS.thankYouTitle) || DEFAULT_STORE_SETTING.thankYouTitle,
     thankYouMessage: clampString(setting.thankYouMessage, FIELD_LIMITS.thankYouMessage),
     updatedAt: serverTimestamp(),
@@ -244,7 +244,7 @@ function buildQuestionPayload(
     payload.maxLabel = '';
   }
   if (question.imageUrl?.trim()) {
-    payload.imageUrl = clampString(question.imageUrl, FIELD_LIMITS.imageUrl);
+    payload.imageUrl = sanitizeImageUrl(question.imageUrl, FIELD_LIMITS.questionImageUrl);
   } else {
     payload.imageUrl = '';
   }

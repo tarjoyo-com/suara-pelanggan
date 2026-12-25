@@ -250,8 +250,8 @@ export function CustomerSurvey({
               }
             >
               {hasHeroImage && (
-                <div className="lg:col-span-6 flex">
-                  <div className="relative w-full min-h-[260px] sm:min-h-[360px] lg:min-h-[440px] rounded-2xl overflow-hidden bg-transparent flex items-center justify-center">
+                <div className="lg:col-span-6 flex items-center justify-center">
+                  <div className="relative w-full max-w-[260px] sm:max-w-[320px] lg:max-w-[360px] h-[220px] sm:h-[280px] lg:h-[320px] rounded-2xl overflow-hidden bg-transparent flex items-center justify-center">
                     <ResilientImage
                       src={welcomeImageUrl}
                       alt={setting.storeName || 'Foto halaman awal survei'}
@@ -260,7 +260,7 @@ export function CustomerSurvey({
                         welcomeImageUrl.startsWith('data:image/png') ||
                         /\.png(\?|$)/i.test(welcomeImageUrl) ||
                         /\.webp(\?|$)/i.test(welcomeImageUrl)
-                          ? 'w-full h-full object-contain'
+                          ? 'max-w-full max-h-full w-auto h-auto object-contain'
                           : 'w-full h-full object-cover rounded-2xl'
                       }
                       fallbackLabel={setting.storeName}
@@ -272,8 +272,8 @@ export function CustomerSurvey({
               <div
                 className={
                   hasHeroImage
-                    ? 'lg:col-span-6 flex flex-col justify-start pt-0 pb-2'
-                    : 'flex flex-col items-center justify-start py-4 sm:py-8'
+                    ? 'lg:col-span-6 flex flex-col justify-start items-center text-center lg:items-start lg:text-left pt-0 pb-2'
+                    : 'flex flex-col items-center justify-start text-center py-4 sm:py-8'
                 }
               >
                 <p className="font-display text-lg sm:text-xl font-medium text-[#64748B] mb-6 sm:mb-8">
@@ -287,7 +287,7 @@ export function CustomerSurvey({
                 </p>
                 <p
                   className={`text-base sm:text-[17px] leading-[1.65] text-[#475569] max-w-[50ch] mb-8 ${
-                    hasHeroImage ? '' : 'mx-auto'
+                    hasHeroImage ? 'mx-auto lg:mx-0' : 'mx-auto'
                   }`}
                 >
                   {setting.welcomeSubtitle}
@@ -295,23 +295,47 @@ export function CustomerSurvey({
 
                 <div
                   className={`flex flex-wrap items-center gap-5 mb-8 ${
-                    hasHeroImage ? '' : 'justify-center'
+                    hasHeroImage ? 'justify-center lg:justify-start' : 'justify-center'
                   }`}
                 >
-                  <button
+                  <motion.button
                     type="button"
                     onClick={handleStart}
                     disabled={total === 0}
-                    className="group inline-flex items-center justify-center gap-2.5 px-8 py-3.5 text-[15px] font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] active:scale-[0.985] rounded-full transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                    animate={
+                      total > 0
+                        ? { scale: [1, 1.03, 1] }
+                        : undefined
+                    }
+                    transition={{
+                      duration: 1.4,
+                      repeat: Infinity,
+                      repeatDelay: 2.2,
+                      ease: 'easeInOut',
+                    }}
+                    whileHover={{ scale: 1.04, y: -1 }}
+                    whileTap={{ scale: 0.96 }}
+                    className="group inline-flex items-center justify-center gap-2.5 px-8 py-2.5 text-[15px] font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] shadow-[0_6px_18px_-6px_rgba(29,78,216,0.45)] hover:shadow-[0_10px_24px_-8px_rgba(29,78,216,0.6)] rounded-full transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
                     Mulai Survei
-                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                  </button>
+                    <motion.span
+                      animate={total > 0 ? { x: [0, 4, 0] } : undefined}
+                      transition={{
+                        duration: 1.4,
+                        repeat: Infinity,
+                        repeatDelay: 0.9,
+                        ease: 'easeInOut',
+                      }}
+                      className="inline-flex"
+                    >
+                      <ArrowRight className="w-4 h-4" />
+                    </motion.span>
+                  </motion.button>
                 </div>
 
                 <div
-                  className={`pt-6 border-t border-[#E2E8F0] flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#64748B] ${
-                    hasHeroImage ? 'mt-auto' : 'justify-center w-full'
+                  className={`pt-6 border-t border-[#E2E8F0] flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#64748B] w-full ${
+                    hasHeroImage ? 'mt-auto justify-center lg:justify-start' : 'justify-center'
                   }`}
                 >
                   <span className="inline-flex items-center gap-1.5">
@@ -594,7 +618,7 @@ export function CustomerSurvey({
                       <button
                         type="button"
                         onClick={handleBack}
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-2 px-6 py-2 text-sm font-medium text-[#475569] bg-[#F1F5F9] hover:bg-[#E2E8F0] hover:text-[#0F172A] active:scale-[0.985] border border-[#E2E8F0] rounded-full transition-all cursor-pointer whitespace-nowrap"
                       >
                         <ArrowLeft className="w-4 h-4" />
                         Kembali
@@ -605,7 +629,7 @@ export function CustomerSurvey({
                           type="button"
                           onClick={handleNext}
                           disabled={isSubmitting}
-                          className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#0F172A] hover:bg-[#1E293B] active:scale-[0.985] rounded-xl transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-2 px-7 py-2 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] active:scale-[0.985] rounded-full transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
                         >
                           {isSubmitting ? (
                             <>

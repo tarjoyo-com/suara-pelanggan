@@ -41,8 +41,8 @@
         },
         "imageUrl": {
           "type": "string",
-          "description": "Optional image URL or bundled asset path displayed with the question.",
-          "maxLength": 500
+          "description": "Optional image URL, bundled asset path, or compressed JPG/PNG/WebP data URL displayed with the question.",
+          "maxLength": 450000
         },
         "metricKey": {
           "type": "string",

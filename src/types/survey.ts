@@ -67,6 +67,7 @@ export const FIELD_LIMITS = {
   maxOptions: 5,
   scaleLabel: 60,
   imageUrl: 500,
+  questionImageUrl: 450000,
   heroImageUrl: 450000,
   metricKey: 50,
   sourceChoice: 120,

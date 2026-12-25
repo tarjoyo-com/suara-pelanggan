@@ -21,7 +21,6 @@ import { STORE_GALLERY_IMAGES } from '../../data/defaultSurvey';
 import {
   compressImageToDataUrl,
   isImageDataUrl,
-  uploadImageToStorage,
 } from '../../lib/surveyService';
 import {
   FIELD_LIMITS,
@@ -198,24 +197,42 @@ export function QuestionsEditorTab({
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !draft) return;
-    if (!file.type.startsWith('image/')) {
-      setUploadNotice('Mohon pilih file gambar (JPG, PNG, atau WebP).');
+    const lowerName = file.name.toLowerCase();
+    const isAllowedMime =
+      file.type === 'image/jpeg' ||
+      file.type === 'image/jpg' ||
+      file.type === 'image/png' ||
+      file.type === 'image/webp';
+    const isAllowedExt =
+      lowerName.endsWith('.jpg') ||
+      lowerName.endsWith('.jpeg') ||
+      lowerName.endsWith('.png') ||
+      lowerName.endsWith('.webp');
+    if (!isAllowedMime && !isAllowedExt) {
+      setUploadNotice('Mohon pilih file gambar berformat JPG, JPEG, PNG, atau WebP.');
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
-    if (file.size > 3 * 1024 * 1024) {
-      setUploadNotice('Ukuran gambar maksimal 3 MB.');
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadNotice('Ukuran file gambar maksimal 10 MB.');
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
     setUploading(true);
     setUploadNotice(null);
     try {
-      const url = await uploadImageToStorage(file);
-      setDraft({ ...draft, imageUrl: url });
-      setUploadNotice('Gambar berhasil diunggah.');
-    } catch {
+      const dataUrl = await compressImageToDataUrl(file);
+      const approxKb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+      setDraft((prev) => (prev ? { ...prev, imageUrl: dataUrl } : prev));
       setUploadNotice(
-        'Upload ke Storage belum aktif di proyek ini. Anda dapat memilih foto dari Galeri Toko atau menempelkan tautan URL gambar langsung di bawah.',
+        `Foto "${file.name}" siap dipakai (${approxKb} KB). Klik Simpan Pertanyaan untuk menerapkan.`,
       );
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Gagal memproses gambar. Pastikan file berupa JPG atau PNG yang tidak rusak.';
+      setUploadNotice(msg);
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -953,27 +970,33 @@ export function QuestionsEditorTab({
 
                 {/* Image Picker Section */}
                 <div className="pt-4 border-t border-[#F1F5F9]">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-semibold text-[#475569]">
                       Gambar Pertanyaan (Opsional)
                     </label>
                     {draft.imageUrl && (
                       <button
                         type="button"
-                        onClick={() => setDraft({ ...draft, imageUrl: '' })}
+                        onClick={() => {
+                          setDraft({ ...draft, imageUrl: '' });
+                          setUploadNotice(null);
+                        }}
                         className="text-xs font-medium text-[#DC2626] hover:underline cursor-pointer"
                       >
                         Hapus Gambar
                       </button>
                     )}
                   </div>
+                  <p className="text-xs text-[#64748B] mb-2.5">
+                    Rasio ideal: <strong>1:1</strong> (mis. 1000×1000 px) atau <strong>4:5</strong> (potret, mis. 800×1000 px) dengan objek utama di tengah.
+                  </p>
 
                   {draft.imageUrl && (
-                    <div className="mb-3 h-40 w-full rounded-xl overflow-hidden bg-[#F1F5F9] border border-[#E2E8F0]">
+                    <div className="mb-3 w-full rounded-xl overflow-hidden bg-[#F6F8FA] border border-[#E2E8F0] p-2 flex items-center justify-center min-h-[120px]">
                       <ResilientImage
                         src={draft.imageUrl}
                         alt="Pratinjau gambar pertanyaan"
-                        className="w-full h-full object-cover"
+                        className="max-w-full max-h-72 w-auto h-auto object-contain rounded-lg"
                         fallbackLabel="Pratinjau tidak dapat dimuat"
                       />
                     </div>
@@ -1010,17 +1033,9 @@ export function QuestionsEditorTab({
                   {/* URL Input & File Upload */}
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
-                      type="url"
-                      maxLength={FIELD_LIMITS.imageUrl}
-                      value={draft.imageUrl}
-                      onChange={(e) => setDraft({ ...draft, imageUrl: e.target.value })}
-                      placeholder="Atau tempel URL gambar (https://...)"
-                      className="flex-1 px-3 py-2 text-xs border border-[#CBD5E1] rounded-lg"
-                    />
-                    <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*"
+                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                       onChange={(e) => void handleFileUpload(e)}
                       className="hidden"
                     />
@@ -1028,15 +1043,30 @@ export function QuestionsEditorTab({
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploading}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F172A] bg-[#F1F5F9] hover:bg-[#E2E8F0] rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-60"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-60"
                     >
                       {uploading ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
                         <Upload className="w-3.5 h-3.5" />
                       )}
-                      Unggah Gambar
+                      Upload JPG / PNG
                     </button>
+                    <input
+                      type="url"
+                      maxLength={FIELD_LIMITS.imageUrl}
+                      value={isImageDataUrl(draft.imageUrl) ? '' : draft.imageUrl}
+                      onChange={(e) => {
+                        setDraft({ ...draft, imageUrl: e.target.value });
+                        setUploadNotice(null);
+                      }}
+                      placeholder={
+                        isImageDataUrl(draft.imageUrl)
+                          ? 'Foto dari laptop sudah dipilih (atau tempel URL baru)'
+                          : 'Atau tempel URL gambar (https://...)'
+                      }
+                      className="flex-1 px-3 py-2 text-xs border border-[#CBD5E1] rounded-lg"
+                    />
                   </div>
                   {uploadNotice && (
                     <p className="text-xs text-[#475569] mt-2">{uploadNotice}</p>
