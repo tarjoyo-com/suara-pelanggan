@@ -1159,8 +1159,8 @@ export function QuestionsEditorTab({
                 </button>
               </div>
 
-              <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-xl">
-                <div className="h-1 w-full bg-[#EEF2F6]">
+              <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-xl flex flex-col min-h-[460px] md:min-h-[520px]">
+                <div className="h-1 w-full bg-[#EEF2F6] shrink-0">
                   <div
                     className="h-full bg-[#1D4ED8]"
                     style={{
@@ -1175,12 +1175,12 @@ export function QuestionsEditorTab({
                 <div
                   className={
                     previewData.question.imageUrl
-                      ? 'grid md:grid-cols-12 items-stretch'
-                      : 'p-6 sm:p-10 md:p-12'
+                      ? 'flex-1 grid md:grid-cols-12 items-stretch'
+                      : 'flex-1 p-6 sm:p-10 md:p-12 flex flex-col'
                   }
                 >
                   {previewData.question.imageUrl && (
-                    <div className="md:col-span-5 min-h-[200px] sm:min-h-[240px] md:min-h-[380px] bg-[#EEF2F6]">
+                    <div className="md:col-span-5 min-h-[200px] sm:min-h-[240px] md:min-h-0 bg-[#EEF2F6]">
                       <ResilientImage
                         src={previewData.question.imageUrl}
                         alt={previewData.question.title}
@@ -1194,7 +1194,7 @@ export function QuestionsEditorTab({
                     className={
                       previewData.question.imageUrl
                         ? 'md:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between'
-                        : 'flex flex-col'
+                        : 'flex-1 flex flex-col justify-between'
                     }
                   >
                     <div>

@@ -80,7 +80,6 @@ export function CustomerSurvey({
 
   const total = questions.length;
   const currentQuestion = questions[currentIndex];
-  const progressRatio = total > 0 ? (currentIndex + 1) / total : 0;
 
   const currentAnswer = currentQuestion ? answers[currentQuestion.id] : undefined;
 
@@ -224,7 +223,11 @@ export function CustomerSurvey({
   }
 
   return (
-    <main className="flex-1 flex flex-col justify-center w-full max-w-[1160px] mx-auto px-5 sm:px-8 py-8 sm:py-12">
+    <main
+      className={`flex-1 flex flex-col w-full max-w-[1160px] mx-auto px-5 sm:px-8 ${
+        stage === 'questions' ? 'justify-start pt-6 sm:pt-10 pb-8 sm:pb-12' : 'justify-center py-8 sm:py-12'
+      }`}
+    >
       <AnimatePresence mode="wait" custom={direction}>
         {stage === 'welcome' && (() => {
           const welcomeImageUrl = setting.heroImageUrl?.trim() ?? '';
@@ -329,15 +332,7 @@ export function CustomerSurvey({
             className="w-full max-w-[1040px] mx-auto"
           >
             {/* Animated Question Content */}
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
-              <div className="h-1 w-full bg-[#EEF2F6]">
-                <motion.div
-                  className="h-full bg-[#1D4ED8] origin-left"
-                  initial={false}
-                  animate={{ scaleX: progressRatio }}
-                  transition={{ duration: 0.4, ease: smoothEase }}
-                />
-              </div>
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden flex flex-col min-h-[460px] md:min-h-[520px]">
               <AnimatePresence mode="wait" custom={direction}>
                 <motion.div
                   key={currentQuestion.id}
@@ -349,12 +344,12 @@ export function CustomerSurvey({
                   transition={{ duration: 0.32, ease: smoothEase }}
                   className={
                     currentQuestion.imageUrl
-                      ? 'grid md:grid-cols-12 items-stretch'
-                      : 'p-6 sm:p-10 md:p-12'
+                      ? 'flex-1 grid md:grid-cols-12 items-stretch'
+                      : 'flex-1 p-6 sm:p-10 md:p-12 flex flex-col'
                   }
                 >
                   {currentQuestion.imageUrl && (
-                    <div className="md:col-span-5 min-h-[200px] sm:min-h-[240px] md:min-h-[400px] bg-[#EEF2F6]">
+                    <div className="md:col-span-5 min-h-[200px] sm:min-h-[240px] md:min-h-0 bg-[#EEF2F6]">
                       <ResilientImage
                         src={currentQuestion.imageUrl}
                         alt={currentQuestion.title}
@@ -368,7 +363,7 @@ export function CustomerSurvey({
                     className={
                       currentQuestion.imageUrl
                         ? 'md:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between'
-                        : 'flex flex-col'
+                        : 'flex-1 flex flex-col justify-between'
                     }
                   >
                     <div>
@@ -382,9 +377,6 @@ export function CustomerSurvey({
                             </>
                           )}
                         </div>
-                        <span className="text-[#64748B] font-mono tabular-nums whitespace-nowrap shrink-0">
-                          {currentIndex + 1} / {total}
-                        </span>
                       </div>
 
                       <h2 className="font-display text-[clamp(1.35rem,2.4vw,1.85rem)] font-bold leading-[1.24] tracking-[-0.02em] text-[#0F172A] mb-3">
@@ -540,12 +532,8 @@ export function CustomerSurvey({
                               placeholder="Ketik jawaban singkat Anda..."
                               className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-4 py-3.5 text-[15px] text-[#0F172A] placeholder:text-[#94A3B8] transition-colors"
                             />
-                            <div className="flex items-center justify-between text-xs text-[#64748B] mt-2">
+                            <div className="flex items-center text-xs text-[#64748B] mt-2">
                               <span>Tekan Enter untuk lanjut.</span>
-                              <span className="font-mono tabular-nums">
-                                {typeof currentAnswer === 'string' ? currentAnswer.length : 0} /{' '}
-                                {FIELD_LIMITS.shortText}
-                              </span>
                             </div>
                           </div>
                         )}
@@ -565,12 +553,8 @@ export function CustomerSurvey({
                               placeholder="Tuliskan saran, kritik, atau masukan Anda di sini..."
                               className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-4 py-3.5 text-[15px] text-[#0F172A] placeholder:text-[#94A3B8] leading-relaxed resize-none transition-colors"
                             />
-                            <div className="flex items-center justify-between text-xs text-[#64748B] mt-2">
+                            <div className="flex items-center text-xs text-[#64748B] mt-2">
                               <span>Masukan Anda sangat berarti bagi kami.</span>
-                              <span className="font-mono tabular-nums">
-                                {typeof currentAnswer === 'string' ? currentAnswer.length : 0} /{' '}
-                                {FIELD_LIMITS.suggestionText}
-                              </span>
                             </div>
                           </div>
                         )}
@@ -591,7 +575,8 @@ export function CustomerSurvey({
                       </AnimatePresence>
                     </div>
 
-                    <div className="mt-8 pt-6 border-t border-[#F1F5F9] flex items-center justify-between gap-4">
+                    <div className="mt-auto pt-8 flex items-end">
+                      <div className="w-full pt-6 border-t border-[#F1F5F9] flex items-center justify-between gap-4">
                       <button
                         type="button"
                         onClick={handleBack}
@@ -626,6 +611,7 @@ export function CustomerSurvey({
                           )}
                         </button>
                       </div>
+                    </div>
                     </div>
                   </div>
                 </motion.div>
