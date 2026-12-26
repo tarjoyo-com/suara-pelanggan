@@ -387,11 +387,11 @@ export function CustomerSurvey({
                   }
                 >
                   {currentQuestion.imageUrl && (
-                    <div className="md:col-span-5 min-h-[200px] sm:min-h-[240px] md:min-h-0 bg-[#EEF2F6]">
+                    <div className="md:col-span-5 min-h-[200px] sm:min-h-[240px] md:min-h-0 bg-[#F8FAFC] md:bg-white md:border-r md:border-[#F1F5F9] flex items-center justify-center md:p-5">
                       <ResilientImage
                         src={currentQuestion.imageUrl}
                         alt={currentQuestion.title}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover md:w-auto md:h-auto md:max-w-full md:max-h-[480px] md:object-contain md:rounded-xl"
                         fallbackLabel={currentQuestion.title}
                       />
                     </div>
