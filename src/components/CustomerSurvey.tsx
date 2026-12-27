@@ -42,23 +42,20 @@ const RATING_LABELS: Record<number, string> = {
 
 const slideVariants = {
   enter: (direction: number) => ({
-    x: direction > 0 ? 44 : -44,
+    x: direction > 0 ? 28 : -28,
     opacity: 0,
-    scale: 0.985,
   }),
   center: {
     x: 0,
     opacity: 1,
-    scale: 1,
   },
   exit: (direction: number) => ({
-    x: direction > 0 ? -44 : 44,
+    x: direction > 0 ? -28 : 28,
     opacity: 0,
-    scale: 0.985,
   }),
 };
 
-const smoothEase: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const smoothEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function CustomerSurvey({
   questions,
@@ -225,28 +222,22 @@ export function CustomerSurvey({
   }
 
   return (
-    <main
-      className={`flex-1 flex flex-col w-full max-w-[1160px] mx-auto px-5 sm:px-8 ${
-        stage === 'questions' ? 'justify-start pt-6 sm:pt-10 pb-8 sm:pb-12' : 'justify-center py-8 sm:py-12'
-      }`}
-    >
-      <AnimatePresence mode="wait" custom={direction}>
+    <main className="flex-1 flex flex-col justify-start w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-8 sm:pb-12 overflow-x-clip">
+      <AnimatePresence mode="wait">
         {stage === 'welcome' && (() => {
           const welcomeImageUrl = setting.heroImageUrl?.trim() ?? '';
           const hasHeroImage = welcomeImageUrl.length > 0;
           return (
             <motion.section
               key="welcome"
-              custom={direction}
-              variants={slideVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.42, ease: smoothEase }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.26, ease: smoothEase }}
               className={
                 hasHeroImage
-                  ? 'grid lg:grid-cols-12 gap-8 lg:gap-12 items-stretch'
-                  : 'max-w-[680px] mx-auto w-full text-center'
+                  ? 'my-auto grid lg:grid-cols-12 gap-8 lg:gap-12 items-stretch'
+                  : 'my-auto max-w-[680px] mx-auto w-full text-center'
               }
             >
               {hasHeroImage && (
@@ -363,15 +354,15 @@ export function CustomerSurvey({
         {stage === 'questions' && currentQuestion && (
           <motion.section
             key="question-shell"
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.3, ease: smoothEase }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.26, ease: smoothEase }}
             className="w-full max-w-[1040px] mx-auto"
           >
             {/* Animated Question Content */}
             <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden flex flex-col min-h-[460px] md:min-h-[520px]">
-              <AnimatePresence mode="wait" custom={direction}>
+              <AnimatePresence mode="wait" custom={direction} initial={false}>
                 <motion.div
                   key={currentQuestion.id}
                   custom={direction}
@@ -379,7 +370,7 @@ export function CustomerSurvey({
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  transition={{ duration: 0.32, ease: smoothEase }}
+                  transition={{ duration: 0.24, ease: smoothEase }}
                   className={
                     currentQuestion.imageUrl
                       ? 'flex-1 grid md:grid-cols-12 items-stretch'
@@ -661,11 +652,11 @@ export function CustomerSurvey({
         {stage === 'submitted' && (
           <motion.section
             key="submitted"
-            initial={{ opacity: 0, scale: 0.96, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.42, ease: smoothEase }}
-            className="max-w-[560px] mx-auto w-full bg-white border border-[#E2E8F0] rounded-2xl p-8 sm:p-12 text-center"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: smoothEase }}
+            className="my-auto max-w-[560px] mx-auto w-full bg-white border border-[#E2E8F0] rounded-2xl p-8 sm:p-12 text-center"
           >
             <motion.div
               initial={{ scale: 0.5, opacity: 0 }}
