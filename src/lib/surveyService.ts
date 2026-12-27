@@ -30,6 +30,52 @@ import {
 import { BOOTSTRAPPED_ADMIN_EMAIL, db } from './firebase';
 import { handleFirestoreError, OperationType } from './firestoreError';
 
+const QUESTIONS_CACHE_KEY = 'turja_cached_active_questions_v1';
+const SETTING_CACHE_KEY = 'turja_cached_store_setting_v1';
+
+function readCachedQuestions(): SurveyQuestion[] | null {
+  try {
+    const raw = window.localStorage.getItem(QUESTIONS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    return parsed as SurveyQuestion[];
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedQuestions(questions: SurveyQuestion[]): void {
+  try {
+    window.localStorage.setItem(QUESTIONS_CACHE_KEY, JSON.stringify(questions));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function readCachedStoreSetting(): StoreSetting | null {
+  try {
+    const raw = window.localStorage.getItem(SETTING_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoreSetting;
+    if (!parsed || typeof parsed.storeName !== 'string') return null;
+    return {
+      ...parsed,
+      updatedAt: parsed.updatedAt ? new Date(parsed.updatedAt) : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedStoreSetting(setting: StoreSetting): void {
+  try {
+    window.localStorage.setItem(SETTING_CACHE_KEY, JSON.stringify(setting));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 function makeSafeId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return `${prefix}_${Date.now()}_${rand}`.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -120,20 +166,35 @@ export async function fetchStoreSetting(): Promise<StoreSetting> {
     const snap = await getDoc(doc(db, 'settings', 'store'));
     if (!snap.exists()) return DEFAULT_STORE_SETTING;
     const data = snap.data();
-    return {
+    const updatedAt = toDateOrNull(data.updatedAt);
+    const rawHero =
+      typeof data.heroImageUrl === 'string'
+        ? clampString(data.heroImageUrl, FIELD_LIMITS.heroImageUrl).trim()
+        : '';
+    const updatedMs = updatedAt?.getTime() ?? 0;
+    const isStaleHero =
+      !rawHero ||
+      rawHero.includes('hero_turja_showroom') ||
+      rawHero.includes('hero_turja_store_counter') ||
+      rawHero.includes('hero_turja_counter_wide') ||
+      rawHero.includes('hero_turja_handover') ||
+      rawHero.includes('turja_hero_exact') ||
+      (rawHero !== DEFAULT_STORE_SETTING.heroImageUrl &&
+        updatedMs < Date.parse('2026-12-27T09:10:00Z'));
+
+    const resolved: StoreSetting = {
       storeName: clampString(data.storeName, FIELD_LIMITS.storeName) || DEFAULT_STORE_SETTING.storeName,
       welcomeTitle: clampString(data.welcomeTitle, FIELD_LIMITS.welcomeTitle) || DEFAULT_STORE_SETTING.welcomeTitle,
       welcomeSubtitle: clampString(data.welcomeSubtitle, FIELD_LIMITS.welcomeSubtitle) || DEFAULT_STORE_SETTING.welcomeSubtitle,
-      heroImageUrl:
-        typeof data.heroImageUrl === 'string'
-          ? clampString(data.heroImageUrl, FIELD_LIMITS.heroImageUrl)
-          : DEFAULT_STORE_SETTING.heroImageUrl,
+      heroImageUrl: isStaleHero ? DEFAULT_STORE_SETTING.heroImageUrl : rawHero,
       thankYouTitle: clampString(data.thankYouTitle, FIELD_LIMITS.thankYouTitle) || DEFAULT_STORE_SETTING.thankYouTitle,
       thankYouMessage: clampString(data.thankYouMessage, FIELD_LIMITS.thankYouMessage) || DEFAULT_STORE_SETTING.thankYouMessage,
-      updatedAt: toDateOrNull(data.updatedAt),
+      updatedAt,
     };
+    writeCachedStoreSetting(resolved);
+    return resolved;
   } catch {
-    return DEFAULT_STORE_SETTING;
+    return readCachedStoreSetting() ?? DEFAULT_STORE_SETTING;
   }
 }
 
@@ -182,8 +243,13 @@ export async function fetchActiveQuestions(): Promise<{
     const items = snap.docs
       .map((d) => mapQuestionDoc(d.id, d.data() as Record<string, unknown>))
       .sort((a, b) => a.order - b.order);
+    writeCachedQuestions(items);
     return { questions: items, usingDefaults: false };
   } catch {
+    const cached = readCachedQuestions();
+    if (cached && cached.length > 0) {
+      return { questions: cached, usingDefaults: false };
+    }
     return { questions: DEFAULT_QUESTIONS, usingDefaults: true };
   }
 }
@@ -202,6 +268,7 @@ export async function fetchAllQuestionsAdmin(): Promise<{
     const items = snap.docs
       .map((d) => mapQuestionDoc(d.id, d.data() as Record<string, unknown>))
       .sort((a, b) => a.order - b.order);
+    writeCachedQuestions(items.filter((item) => item.active));
     return { questions: items, isSeeded: true };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);

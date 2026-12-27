@@ -114,7 +114,7 @@ function AppShell() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F8FF]">
+    <div className="min-h-screen flex flex-col bg-[#F4F9FF]">
       <CustomerSurvey
         questions={questions}
         setting={setting}

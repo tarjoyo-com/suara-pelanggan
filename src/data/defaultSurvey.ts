@@ -3,8 +3,8 @@ import { StoreSetting, SurveyQuestion } from '../types/survey';
 export const STORE_GALLERY_IMAGES = [
   {
     id: 'showroom',
-    label: 'Counter & Showroom Turja Computer',
-    url: '/src/assets/images/hero_turja_counter_wide_1798359634860.jpg',
+    label: 'Showroom Turja Computer',
+    url: '/src/assets/images/turja_hero_dual_laptops.jpg',
   },
   {
     id: 'comfort',
@@ -26,6 +26,9 @@ export const STORE_GALLERY_IMAGES = [
 export const LEGACY_DEFAULT_HERO_IMAGE_URLS: readonly string[] = [
   '/src/assets/images/hero_turja_showroom_1798157233167.jpg',
   '/src/assets/images/hero_turja_store_counter_1798334026348.jpg',
+  '/src/assets/images/hero_turja_counter_wide_1798359634860.jpg',
+  '/src/assets/images/hero_turja_handover_clean_1798361266820.jpg',
+  '/src/assets/images/turja_hero_exact.jpg',
 ];
 export const HERO_IMAGE_URL = STORE_GALLERY_IMAGES[0].url;
 
@@ -33,7 +36,7 @@ export const DEFAULT_STORE_SETTING: StoreSetting = {
   storeName: 'Turja Computer',
   welcomeTitle: 'Suara Pelanggan',
   welcomeSubtitle:
-    'Bantu kami terus meningkatkan kualitas layanan; pilihan laptop, komputer, Printer dan lainnya. Survei singkat ini sangat penting untuk kami.',
+    'Bantu kami terus meningkatkan kualitas layanan, pilihan laptop, komputer, Printer dan lainnya. Survei singkat ini sangat penting untuk kami.',
   heroImageUrl: HERO_IMAGE_URL,
   thankYouTitle: 'Terima kasih atas penilaian Anda',
   thankYouMessage:

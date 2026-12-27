@@ -90,10 +90,17 @@ export function WelcomeScreen({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const rawHeroUrl = setting.heroImageUrl?.trim() ?? '';
-  const heroImageUrl =
-    !rawHeroUrl || LEGACY_DEFAULT_HERO_IMAGE_URLS.includes(rawHeroUrl)
-      ? HERO_IMAGE_URL
-      : rawHeroUrl;
+  const updatedMs = setting.updatedAt?.getTime() ?? 0;
+  const isLegacyHero =
+    !rawHeroUrl ||
+    LEGACY_DEFAULT_HERO_IMAGE_URLS.includes(rawHeroUrl) ||
+    rawHeroUrl.includes('hero_turja_showroom') ||
+    rawHeroUrl.includes('hero_turja_store_counter') ||
+    rawHeroUrl.includes('hero_turja_counter_wide') ||
+    rawHeroUrl.includes('hero_turja_handover') ||
+    rawHeroUrl.includes('turja_hero_exact') ||
+    (rawHeroUrl !== HERO_IMAGE_URL && updatedMs < Date.parse('2026-12-27T09:10:00Z'));
+  const heroImageUrl = isLegacyHero ? HERO_IMAGE_URL : rawHeroUrl;
 
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
@@ -107,9 +114,8 @@ export function WelcomeScreen({
 
   return (
     <div className="relative min-h-screen w-full overflow-x-clip flex flex-col justify-between bg-[#F4F9FF]">
-      {/* Right-side sweeping layered blue ribbons & top-left blue crest (background layer) */}
+      {/* Right-side sweeping layered blue ribbons & top-left blue crest */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        {/* Top-left subtle royal blue corner crest peeking behind navbar */}
         <svg
           viewBox="0 0 220 220"
           fill="none"
@@ -119,7 +125,6 @@ export function WelcomeScreen({
           <path d="M0 0H118C76 28 38 72 0 120V0Z" fill="#0052D9" />
         </svg>
 
-        {/* Right & bottom-right sweeping wave arcs */}
         <svg
           viewBox="0 0 1440 900"
           fill="none"
@@ -152,7 +157,6 @@ export function WelcomeScreen({
           />
         </svg>
 
-        {/* Subtle bottom-left light-blue wave under feature card */}
         <svg
           viewBox="0 0 1440 160"
           fill="none"
@@ -167,39 +171,39 @@ export function WelcomeScreen({
         </svg>
       </div>
 
-      {/* Desktop Left-Side Full-Bleed Store Photo with seamless fade strictly past both people */}
+      {/* Desktop Left-Side Exact Store Photo positioned cleanly between navbar and bottom card */}
       <div
-        className="hidden lg:block pointer-events-none absolute top-0 left-0 bottom-0 w-[62%] xl:w-[60%] overflow-hidden"
+        className="hidden lg:block pointer-events-none absolute top-[54px] left-0 bottom-[56px] w-[58%] xl:w-[56%] overflow-hidden"
         aria-hidden="true"
       >
         <ResilientImage
           src={heroImageUrl}
-          alt={setting.storeName || 'Counter & showroom Turja Computer'}
-          className="w-full h-full object-cover object-[42%_26%]"
+          alt={setting.storeName || 'Showroom Turja Computer'}
+          className="w-full h-full object-cover object-left-top"
           fallbackLabel={setting.storeName}
         />
-        {/* Seamless right-edge feathered fade starts AFTER customer & employee */}
+        {/* Seamless right-edge feathered fade into right ice-blue canvas */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, rgba(244,249,255,0) 0%, rgba(244,249,255,0) 68%, rgba(244,249,255,0.42) 81%, rgba(244,249,255,0.88) 92%, rgba(244,249,255,1) 100%)',
+              'linear-gradient(90deg, rgba(244,249,255,0) 0%, rgba(244,249,255,0) 80%, rgba(244,249,255,0.5) 90%, rgba(244,249,255,0.95) 96%, rgba(244,249,255,1) 100%)',
           }}
         />
-        {/* Subtle top fade strictly along upper ceiling headroom */}
+        {/* Subtle top blend beneath floating navbar */}
         <div
-          className="absolute inset-x-0 top-0 h-20"
+          className="absolute inset-x-0 top-0 h-8"
           style={{
             background:
-              'linear-gradient(180deg, rgba(244,249,255,0.28) 0%, rgba(244,249,255,0) 100%)',
+              'linear-gradient(180deg, rgba(244,249,255,0.45) 0%, rgba(244,249,255,0) 100%)',
           }}
         />
-        {/* Gentle bottom fade into the feature strip area */}
+        {/* Subtle bottom blend behind bottom feature strip */}
         <div
-          className="absolute inset-x-0 bottom-0 h-24"
+          className="absolute inset-x-0 bottom-0 h-10"
           style={{
             background:
-              'linear-gradient(0deg, rgba(244,249,255,0.92) 0%, rgba(244,249,255,0.3) 55%, rgba(244,249,255,0) 100%)',
+              'linear-gradient(0deg, rgba(244,249,255,0.65) 0%, rgba(244,249,255,0) 100%)',
           }}
         />
       </div>
@@ -207,7 +211,6 @@ export function WelcomeScreen({
       {/* Floating Top Navbar */}
       <header className="relative z-30 w-full px-4 sm:px-6 lg:px-8 pt-3.5 sm:pt-5">
         <div className="max-w-[1260px] mx-auto bg-white/95 backdrop-blur-md rounded-full shadow-[0_8px_32px_rgba(15,23,42,0.08)] border border-white/90 px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
-          {/* Brand Lockup */}
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -220,7 +223,6 @@ export function WelcomeScreen({
             </span>
           </button>
 
-          {/* Desktop Center Navigation (real working controls only) */}
           <nav className="hidden md:flex items-center gap-1 lg:gap-4" aria-label="Navigasi utama">
             <button
               type="button"
@@ -256,7 +258,6 @@ export function WelcomeScreen({
             )}
           </nav>
 
-          {/* Desktop Right Outlined Pill CTA */}
           <div className="hidden md:flex items-center shrink-0">
             <button
               type="button"
@@ -270,7 +271,6 @@ export function WelcomeScreen({
             </button>
           </div>
 
-          {/* Mobile Hamburger Trigger */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -282,7 +282,6 @@ export function WelcomeScreen({
           </button>
         </div>
 
-        {/* Mobile Dropdown Menu */}
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
@@ -361,7 +360,6 @@ export function WelcomeScreen({
               {setting.storeName}
             </p>
 
-            {/* Clean short royal-blue accent bar matching mockup */}
             <span className="block w-14 h-1 rounded-full bg-[#0052D9] mb-5" aria-hidden="true" />
 
             <p className="text-[16.5px] xl:text-[17.5px] leading-[1.6] text-[#334155] max-w-[44ch] mb-8">
@@ -416,24 +414,22 @@ export function WelcomeScreen({
 
         {/* === MOBILE & TABLET HERO === */}
         <div className="lg:hidden relative w-full pt-4 pb-5">
-          {/* Native 4:3 Photo preserving full headroom and both faces */}
-          <div className="relative w-full aspect-[4/3] max-h-[340px] sm:max-h-[400px] overflow-hidden">
+          <div className="relative w-full aspect-[900/696] max-h-[390px] overflow-hidden">
             <ResilientImage
               src={heroImageUrl}
-              alt={setting.storeName || 'Counter & showroom Turja Computer'}
-              className="w-full h-full object-cover object-center"
+              alt={setting.storeName || 'Showroom Turja Computer'}
+              className="w-full h-full object-cover object-left-top"
               fallbackLabel={setting.storeName}
             />
             <div
-              className="absolute inset-x-0 bottom-0 h-12"
+              className="absolute inset-x-0 bottom-0 h-10"
               style={{
                 background:
-                  'linear-gradient(0deg, rgba(244,249,255,1) 0%, rgba(244,249,255,0.45) 55%, rgba(244,249,255,0) 100%)',
+                  'linear-gradient(0deg, rgba(244,249,255,1) 0%, rgba(244,249,255,0.4) 55%, rgba(244,249,255,0) 100%)',
               }}
             />
           </div>
 
-          {/* Centered Hero Copy Block */}
           <div className="relative z-10 -mt-5 px-5 sm:px-8 flex flex-col items-center text-center">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#E3EEFF] border border-[#CFE1FF] text-[#0052D9] text-[13px] font-semibold mb-3.5 shadow-sm">
               <ShieldCheck className="w-3.5 h-3.5" strokeWidth={2.3} />
@@ -501,7 +497,6 @@ export function WelcomeScreen({
 
       {/* Bottom 4-Feature Strip */}
       <div id="keunggulan" className="relative z-20 w-full mt-auto px-4 sm:px-6 lg:px-8 pb-6 sm:pb-8">
-        {/* Desktop unified rounded white card strip */}
         <div className="hidden lg:grid max-w-[1260px] mx-auto grid-cols-4 divide-x divide-[#E2E8F0] bg-white/98 backdrop-blur-sm rounded-[26px] shadow-[0_16px_48px_rgba(15,23,42,0.08)] border border-[#E6EEF8] py-5 px-2">
           {FEATURES.map((item) => {
             const Icon = item.icon;
@@ -523,7 +518,6 @@ export function WelcomeScreen({
           })}
         </div>
 
-        {/* Mobile & Tablet 2x2 white rounded cards grid */}
         <div className="grid lg:hidden grid-cols-2 gap-3 sm:gap-4 max-w-[680px] mx-auto">
           {FEATURES.map((item) => {
             const Icon = item.icon;

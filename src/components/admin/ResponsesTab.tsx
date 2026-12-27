@@ -7,7 +7,6 @@ import {
   Download,
   ExternalLink,
   Loader2,
-  MessageCircle,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -24,20 +23,11 @@ interface ResponsesTabProps {
 type SentimentFilter = 'all' | 'high' | 'mid' | 'low';
 type SortMode = 'newest' | 'oldest' | 'highest' | 'lowest';
 
-function toWaLink(
-  raw: string,
-  customerName?: string,
-  satisfactionScore?: number,
-): string | null {
+function toWaLink(raw: string): string | null {
   const digits = raw.replace(/\D/g, '');
   if (digits.length < 9) return null;
   const normalized = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
-  const greetingName = customerName?.trim() ? `Kak ${customerName.trim()}` : 'Kak';
-  const message =
-    satisfactionScore && satisfactionScore > 0 && satisfactionScore <= 2
-      ? `Halo ${greetingName}, terima kasih sudah memberikan masukan di Turja Computer. Kami mohon maaf jika pengalaman berbelanja Anda kurang memuaskan. Boleh ceritakan detail kendalanya agar kami bisa bantu perbaiki?`
-      : `Halo ${greetingName}, terima kasih banyak telah berbelanja dan mengisi survei kepuasan di Turja Computer. Semoga produknya bermanfaat dan kami tunggu kunjungan berikutnya!`;
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${normalized}`;
 }
 
 export function ResponsesTab({
@@ -216,11 +206,7 @@ export function ResponsesTab({
               <tbody className="divide-y divide-[#F1F5F9] text-sm">
                 {filtered.map((resp) => {
                   const isOpen = expandedId === resp.id;
-                  const waLink = toWaLink(
-                    resp.whatsappNumber,
-                    resp.customerName,
-                    resp.satisfactionScore,
-                  );
+                  const waLink = toWaLink(resp.whatsappNumber);
                   const customQuestions = questions.filter(
                     (q) =>
                       ![
@@ -297,18 +283,6 @@ export function ResponsesTab({
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
-                            {waLink && !resp.isSample && (
-                              <a
-                                href={waLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#059669] hover:bg-[#ECFDF5] rounded-md transition-colors whitespace-nowrap"
-                                title="Tindak lanjut cepat via WhatsApp"
-                              >
-                                <MessageCircle className="w-3.5 h-3.5" />
-                                WA
-                              </a>
-                            )}
                             <button
                               type="button"
                               onClick={() => setExpandedId(isOpen ? null : resp.id)}
