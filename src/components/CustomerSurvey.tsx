@@ -6,7 +6,6 @@ import {
   Check,
   CheckCircle2,
   Loader2,
-  Lock,
   RotateCcw,
   Send,
   Star,
@@ -19,6 +18,7 @@ import {
   SurveyQuestion,
 } from '../types/survey';
 import { ResilientImage } from './ResilientImage';
+import { WelcomeScreen } from './WelcomeScreen';
 
 export type SurveyStage = 'welcome' | 'questions' | 'submitted';
 
@@ -222,134 +222,25 @@ export function CustomerSurvey({
   }
 
   return (
-    <main className="flex-1 flex flex-col justify-start w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-8 sm:pb-12 overflow-x-clip">
+    <main className="flex-1 flex flex-col w-full overflow-x-clip">
       <AnimatePresence mode="wait">
-        {stage === 'welcome' && (() => {
-          const welcomeImageUrl = setting.heroImageUrl?.trim() ?? '';
-          const hasHeroImage = welcomeImageUrl.length > 0;
-          return (
-            <motion.section
-              key="welcome"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.26, ease: smoothEase }}
-              className={
-                hasHeroImage
-                  ? 'my-auto grid lg:grid-cols-12 gap-8 lg:gap-12 items-stretch'
-                  : 'my-auto max-w-[680px] mx-auto w-full text-center'
-              }
-            >
-              {hasHeroImage && (
-                <div className="lg:col-span-6 flex items-center justify-center">
-                  <div className="relative w-full max-w-[260px] sm:max-w-[320px] lg:max-w-[360px] h-[220px] sm:h-[280px] lg:h-[320px] rounded-2xl overflow-hidden bg-transparent flex items-center justify-center">
-                    <ResilientImage
-                      src={welcomeImageUrl}
-                      alt={setting.storeName || 'Foto halaman awal survei'}
-                      className={
-                        welcomeImageUrl.startsWith('data:image/webp') ||
-                        welcomeImageUrl.startsWith('data:image/png') ||
-                        /\.png(\?|$)/i.test(welcomeImageUrl) ||
-                        /\.webp(\?|$)/i.test(welcomeImageUrl)
-                          ? 'max-w-full max-h-full w-auto h-auto object-contain'
-                          : 'w-full h-full object-cover rounded-2xl'
-                      }
-                      fallbackLabel={setting.storeName}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div
-                className={
-                  hasHeroImage
-                    ? 'lg:col-span-6 flex flex-col justify-start items-center text-center lg:items-start lg:text-left pt-0 pb-2'
-                    : 'flex flex-col items-center justify-start text-center py-4 sm:py-8'
-                }
-              >
-                <p className="font-display text-lg sm:text-xl font-medium text-[#64748B] mb-6 sm:mb-8">
-                  Selamat Datang
-                </p>
-                <h1 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-[-0.02em] text-[#0F172A] text-balance mb-2">
-                  {setting.welcomeTitle}
-                </h1>
-                <p className="font-display text-[clamp(2.1rem,4vw,3.35rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#1D4ED8] mb-5">
-                  {setting.storeName}
-                </p>
-                <p
-                  className={`text-base sm:text-[17px] leading-[1.65] text-[#475569] max-w-[50ch] mb-8 ${
-                    hasHeroImage ? 'mx-auto lg:mx-0' : 'mx-auto'
-                  }`}
-                >
-                  {setting.welcomeSubtitle}
-                </p>
-
-                <div
-                  className={`flex flex-wrap items-center gap-5 mb-8 ${
-                    hasHeroImage ? 'justify-center lg:justify-start' : 'justify-center'
-                  }`}
-                >
-                  <motion.button
-                    type="button"
-                    onClick={handleStart}
-                    disabled={total === 0}
-                    animate={
-                      total > 0
-                        ? { scale: [1, 1.03, 1] }
-                        : undefined
-                    }
-                    transition={{
-                      duration: 1.4,
-                      repeat: Infinity,
-                      repeatDelay: 2.2,
-                      ease: 'easeInOut',
-                    }}
-                    whileHover={{ scale: 1.04, y: -1 }}
-                    whileTap={{ scale: 0.96 }}
-                    className="group inline-flex items-center justify-center gap-2.5 px-8 py-2.5 text-[15px] font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] shadow-[0_6px_18px_-6px_rgba(29,78,216,0.45)] hover:shadow-[0_10px_24px_-8px_rgba(29,78,216,0.6)] rounded-full transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                  >
-                    Mulai Survei
-                    <motion.span
-                      animate={total > 0 ? { x: [0, 4, 0] } : undefined}
-                      transition={{
-                        duration: 1.4,
-                        repeat: Infinity,
-                        repeatDelay: 0.9,
-                        ease: 'easeInOut',
-                      }}
-                      className="inline-flex"
-                    >
-                      <ArrowRight className="w-4 h-4" />
-                    </motion.span>
-                  </motion.button>
-                </div>
-
-                <div
-                  className={`pt-6 border-t border-[#E2E8F0] flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#64748B] w-full ${
-                    hasHeroImage ? 'mt-auto justify-center lg:justify-start' : 'justify-center'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-[#475569]" />
-                    Data &amp; hasil survei rahasia internal
-                  </span>
-                  {onOpenAdmin && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <button
-                        type="button"
-                        onClick={onOpenAdmin}
-                        className="font-medium text-[#475569] hover:text-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        Admin Toko
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            </motion.section>
-          );
-        })()}
+        {stage === 'welcome' && (
+          <motion.section
+            key="welcome"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.24, ease: smoothEase }}
+            className="w-full flex-1 flex flex-col"
+          >
+            <WelcomeScreen
+              setting={setting}
+              totalQuestions={total}
+              onStart={handleStart}
+              onOpenAdmin={onOpenAdmin}
+            />
+          </motion.section>
+        )}
 
         {stage === 'questions' && currentQuestion && (
           <motion.section
@@ -358,7 +249,7 @@ export function CustomerSurvey({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.26, ease: smoothEase }}
-            className="w-full max-w-[1040px] mx-auto"
+            className="w-full max-w-[1104px] mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-8 sm:pb-12"
           >
             {/* Animated Question Content */}
             <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden flex flex-col min-h-[460px] md:min-h-[520px]">
@@ -656,31 +547,33 @@ export function CustomerSurvey({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.28, ease: smoothEase }}
-            className="my-auto max-w-[560px] mx-auto w-full bg-white border border-[#E2E8F0] rounded-2xl p-8 sm:p-12 text-center"
+            className="w-full flex-1 flex items-center justify-center px-5 sm:px-8 py-8 sm:py-12"
           >
-            <motion.div
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.12, type: 'spring', stiffness: 280, damping: 20 }}
-              className="w-16 h-16 rounded-2xl bg-[#ECFDF5] text-[#059669] flex items-center justify-center mx-auto mb-6"
-            >
-              <CheckCircle2 className="w-9 h-9" strokeWidth={1.75} />
-            </motion.div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0F172A] text-balance mb-3">
-              {setting.thankYouTitle}
-            </h2>
-            <p className="text-[15px] leading-relaxed text-[#475569] mb-8">
-              {setting.thankYouMessage}
-            </p>
-            <div className="pt-6 border-t border-[#F1F5F9] flex flex-col sm:flex-row items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={handleRestart}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            <div className="max-w-[560px] w-full bg-white border border-[#E2E8F0] rounded-2xl p-8 sm:p-12 text-center">
+              <motion.div
+                initial={{ scale: 0.5, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: 0.12, type: 'spring', stiffness: 280, damping: 20 }}
+                className="w-16 h-16 rounded-2xl bg-[#ECFDF5] text-[#059669] flex items-center justify-center mx-auto mb-6"
               >
-                <RotateCcw className="w-4 h-4" />
-                Isi Survei Baru
-              </button>
+                <CheckCircle2 className="w-9 h-9" strokeWidth={1.75} />
+              </motion.div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0F172A] text-balance mb-3">
+                {setting.thankYouTitle}
+              </h2>
+              <p className="text-[15px] leading-relaxed text-[#475569] mb-8">
+                {setting.thankYouMessage}
+              </p>
+              <div className="pt-6 border-t border-[#F1F5F9] flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleRestart}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Isi Survei Baru
+                </button>
+              </div>
             </div>
           </motion.section>
         )}
