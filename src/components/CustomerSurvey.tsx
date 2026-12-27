@@ -207,15 +207,27 @@ export function CustomerSurvey({
 
   if (loading) {
     return (
-      <div className="max-w-[1160px] mx-auto px-5 sm:px-8 py-14 sm:py-20">
-        <div className="grid lg:grid-cols-12 gap-10 items-stretch">
-          <div className="lg:col-span-6 flex flex-col justify-center gap-5">
-            <div className="h-4 w-48 bg-[#E2E8F0] rounded animate-pulse" />
-            <div className="h-12 w-full bg-[#E2E8F0] rounded-lg animate-pulse" />
-            <div className="h-20 w-5/6 bg-[#E2E8F0] rounded-lg animate-pulse" />
-            <div className="h-12 w-44 bg-[#E2E8F0] rounded-xl animate-pulse" />
-          </div>
-          <div className="lg:col-span-6 min-h-[320px] bg-[#E2E8F0] rounded-2xl animate-pulse" />
+      <div
+        className="flex-1 min-h-screen flex flex-col items-center justify-center bg-[#F4F9FF] px-6"
+        role="status"
+        aria-live="polite"
+      >
+        <svg
+          viewBox="0 0 64 40"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-12 h-8 mb-4"
+          aria-hidden="true"
+        >
+          <path d="M8 4H34L31.5 11.5H22.2L14.8 36H6.2L13.6 11.5H5.5L8 4Z" fill="#0052D9" />
+          <path
+            d="M57.5 11.8C55.2 6.8 50.4 4 44.2 4C34.8 4 27.2 11.1 25.1 20C23 28.9 27.8 36 37.5 36C44.5 36 50.4 32.8 54 27.2L46.4 23.6C44.4 26.8 41.5 28.5 38.1 28.5C33.4 28.5 31.3 25 32.5 20C33.7 15 37.6 11.5 42.6 11.5C45.8 11.5 48.1 13 49.4 15.8L57.5 11.8Z"
+            fill="#0052D9"
+          />
+        </svg>
+        <div className="flex items-center gap-2.5 text-sm font-medium text-[#475569]">
+          <Loader2 className="w-4 h-4 animate-spin text-[#0052D9]" />
+          <span>Memuat survei...</span>
         </div>
       </div>
     );
