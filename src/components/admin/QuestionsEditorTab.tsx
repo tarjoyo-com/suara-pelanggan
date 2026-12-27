@@ -1,11 +1,10 @@
-import React, { useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, Reorder, useDragControls } from 'framer-motion';
 import {
-  ArrowDown,
-  ArrowUp,
   Check,
   Eye,
   EyeOff,
+  GripVertical,
   Image as ImageIcon,
   Loader2,
   MonitorPlay,
@@ -42,7 +41,7 @@ interface QuestionsEditorTabProps {
   ) => Promise<void>;
   onToggleActive: (q: SurveyQuestion) => Promise<void>;
   onDeleteQuestion: (id: string) => Promise<void>;
-  onSwapOrder: (a: SurveyQuestion, b: SurveyQuestion) => Promise<void>;
+  onReorderQuestions: (ordered: SurveyQuestion[]) => Promise<void>;
   onSaveSetting: (s: Omit<StoreSetting, 'updatedAt'>) => Promise<void>;
 }
 
@@ -71,6 +70,175 @@ interface DraftQuestion {
   active: boolean;
 }
 
+interface DraggableQuestionRowProps {
+  q: SurveyQuestion;
+  index: number;
+  isSeeded: boolean;
+  reordering: boolean;
+  confirmDeleteId: string | null;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onToggleActive: (q: SurveyQuestion) => Promise<void>;
+  onPreview: (q: SurveyQuestion, index: number) => void;
+  onEdit: (q: SurveyQuestion) => void;
+  onRequestDelete: (id: string) => void;
+  onConfirmDelete: (id: string) => Promise<void>;
+}
+
+function DraggableQuestionRow({
+  q,
+  index,
+  isSeeded,
+  reordering,
+  confirmDeleteId,
+  onDragStart,
+  onDragEnd,
+  onToggleActive,
+  onPreview,
+  onEdit,
+  onRequestDelete,
+  onConfirmDelete,
+}: DraggableQuestionRowProps) {
+  const dragControls = useDragControls();
+  const canDrag = isSeeded && !reordering;
+
+  return (
+    <Reorder.Item
+      as="div"
+      value={q}
+      dragListener={false}
+      dragControls={dragControls}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      whileDrag={{
+        scale: 1.015,
+        zIndex: 20,
+        boxShadow: '0 14px 30px -10px rgba(15, 23, 42, 0.16)',
+      }}
+      className={`relative bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 transition-colors ${
+        q.active ? 'opacity-100' : 'opacity-65'
+      }`}
+    >
+      {/* Top row on mobile / left side on desktop: drag handle + thumbnail + text */}
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
+        <button
+          type="button"
+          disabled={!canDrag}
+          onPointerDown={(e) => {
+            if (canDrag) {
+              dragControls.start(e);
+            }
+          }}
+          className="mt-1 sm:mt-0 p-1.5 -ml-1 text-[#94A3B8] hover:text-[#1D4ED8] hover:bg-[#EFF6FF] rounded-lg transition-colors cursor-grab active:cursor-grabbing touch-none select-none disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+          title={
+            isSeeded
+              ? 'Tahan dan geser untuk mengubah urutan pertanyaan'
+              : 'Simpan pertanyaan awal terlebih dahulu untuk menggeser urutan'
+          }
+          aria-label="Geser urutan pertanyaan"
+        >
+          <GripVertical className="w-5 h-5" />
+        </button>
+
+        {/* Thumbnail if image exists */}
+        {q.imageUrl ? (
+          <div className="w-16 h-16 sm:w-20 sm:h-16 rounded-lg overflow-hidden shrink-0 bg-[#F1F5F9]">
+            <ResilientImage
+              src={q.imageUrl}
+              alt={q.title}
+              className="w-full h-full object-cover pointer-events-none"
+            />
+          </div>
+        ) : (
+          <div className="hidden sm:flex w-20 h-16 rounded-lg bg-[#F8FAFC] border border-dashed border-[#CBD5E1] items-center justify-center shrink-0 text-[#94A3B8]">
+            <ImageIcon className="w-5 h-5" strokeWidth={1.5} />
+          </div>
+        )}
+
+        {/* Text Content */}
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] mb-1">
+            <span className="font-mono font-semibold text-[#1D4ED8] tabular-nums">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-medium text-[#0F172A]">{q.title}</span>
+            <span aria-hidden="true">·</span>
+            <span>{TYPE_LABELS[q.type]}</span>
+            {q.required && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>Wajib</span>
+              </>
+            )}
+            {!q.active && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="text-[#D97706] font-medium">Disembunyikan</span>
+              </>
+            )}
+          </div>
+          <p className="text-sm sm:text-[15px] font-semibold text-[#0F172A] leading-snug">
+            {q.prompt}
+          </p>
+        </div>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex items-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F1F5F9] justify-end sm:justify-start">
+        <button
+          type="button"
+          disabled={!isSeeded}
+          onClick={() => void onToggleActive(q)}
+          className="p-2 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg disabled:opacity-30 cursor-pointer"
+          title={q.active ? 'Sembunyikan pertanyaan' : 'Tampilkan pertanyaan'}
+          aria-label={q.active ? 'Sembunyikan pertanyaan' : 'Tampilkan pertanyaan'}
+        >
+          {q.active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => onPreview(q, index)}
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE]/70 hover:bg-[#DBEAFE] rounded-lg transition-colors cursor-pointer"
+          title="Lihat pratinjau tampilan pelanggan"
+        >
+          <MonitorPlay className="w-3.5 h-3.5" />
+          Pratinjau
+        </button>
+        <button
+          type="button"
+          onClick={() => onEdit(q)}
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] hover:border-[#BFDBFE] rounded-lg transition-colors cursor-pointer"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+          Edit
+        </button>
+        {confirmDeleteId === q.id ? (
+          <button
+            type="button"
+            disabled={!isSeeded}
+            onClick={() => void onConfirmDelete(q.id)}
+            className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg cursor-pointer"
+          >
+            Hapus?
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!isSeeded}
+            onClick={() => onRequestDelete(q.id)}
+            className="p-2 text-[#94A3B8] hover:text-[#DC2626] rounded-lg disabled:opacity-30 cursor-pointer"
+            title="Hapus pertanyaan"
+            aria-label="Hapus pertanyaan"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+    </Reorder.Item>
+  );
+}
+
 export function QuestionsEditorTab({
   questions,
   isSeeded,
@@ -80,7 +248,7 @@ export function QuestionsEditorTab({
   onSaveQuestion,
   onToggleActive,
   onDeleteQuestion,
-  onSwapOrder,
+  onReorderQuestions,
   onSaveSetting,
 }: QuestionsEditorTabProps) {
   const [draft, setDraft] = useState<DraftQuestion | null>(null);
@@ -91,6 +259,52 @@ export function QuestionsEditorTab({
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editorError, setEditorError] = useState<string | null>(null);
+  const [localQuestions, setLocalQuestions] = useState<SurveyQuestion[]>(questions);
+  const [reordering, setReordering] = useState(false);
+  const [reorderStatus, setReorderStatus] = useState<string | null>(null);
+  const isDraggingRef = useRef(false);
+  const latestOrderRef = useRef<SurveyQuestion[]>(questions);
+
+  useEffect(() => {
+    if (!isDraggingRef.current) {
+      setLocalQuestions(questions);
+      latestOrderRef.current = questions;
+    }
+  }, [questions]);
+
+  const handleDragStart = () => {
+    isDraggingRef.current = true;
+    setReorderStatus(null);
+  };
+
+  const handleLocalReorder = (next: SurveyQuestion[]) => {
+    setLocalQuestions(next);
+    latestOrderRef.current = next;
+  };
+
+  const handleDragEnd = () => {
+    isDraggingRef.current = false;
+    const nextList = latestOrderRef.current;
+    const prevKey = questions.map((item) => item.id).join('|');
+    const nextKey = nextList.map((item) => item.id).join('|');
+    if (prevKey === nextKey || !isSeeded) return;
+
+    setReordering(true);
+    setReorderStatus('Menyimpan urutan...');
+    void onReorderQuestions(nextList)
+      .then(() => {
+        setReorderStatus('Urutan tersimpan.');
+        setTimeout(() => setReorderStatus(null), 2000);
+      })
+      .catch(() => {
+        setLocalQuestions(questions);
+        latestOrderRef.current = questions;
+        setReorderStatus('Gagal menyimpan urutan pertanyaan.');
+      })
+      .finally(() => {
+        setReordering(false);
+      });
+  };
   const [previewData, setPreviewData] = useState<{
     question: Omit<SurveyQuestion, 'id' | 'createdAt' | 'updatedAt'>;
     index: number;
@@ -380,8 +594,11 @@ export function QuestionsEditorTab({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-sm text-[#475569]">
-            Tambahkan, ubah, atur urutan, atau sisipkan gambar pada setiap pertanyaan survei.
+            Tambahkan, ubah, atau sisipkan gambar. Tahan dan geser ikon titik enam di sisi kiri untuk mengubah urutan pertanyaan.
           </p>
+          {reorderStatus && (
+            <p className="text-xs font-medium text-[#1D4ED8] mt-1">{reorderStatus}</p>
+          )}
         </div>
         <button
           type="button"
@@ -412,135 +629,35 @@ export function QuestionsEditorTab({
         </div>
       )}
 
-      {/* Question List */}
-      <div className="space-y-3">
-        {questions.map((q, index) => (
-          <div
+      {/* Question List (Drag & Drop) */}
+      <Reorder.Group
+        as="div"
+        axis="y"
+        values={localQuestions}
+        onReorder={handleLocalReorder}
+        className="space-y-3"
+      >
+        {localQuestions.map((q, index) => (
+          <DraggableQuestionRow
             key={q.id}
-            className={`bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 transition-opacity ${
-              q.active ? 'opacity-100' : 'opacity-60'
-            }`}
-          >
-            {/* Thumbnail if image exists */}
-            {q.imageUrl ? (
-              <div className="w-full sm:w-20 h-32 sm:h-16 rounded-lg overflow-hidden shrink-0 bg-[#F1F5F9]">
-                <ResilientImage
-                  src={q.imageUrl}
-                  alt={q.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            ) : (
-              <div className="hidden sm:flex w-20 h-16 rounded-lg bg-[#F8FAFC] border border-dashed border-[#CBD5E1] items-center justify-center shrink-0 text-[#94A3B8]">
-                <ImageIcon className="w-5 h-5" strokeWidth={1.5} />
-              </div>
-            )}
-
-            {/* Text Content */}
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B] mb-1">
-                <span className="font-mono font-semibold text-[#1D4ED8] tabular-nums">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="font-medium text-[#0F172A]">{q.title}</span>
-                <span aria-hidden="true">·</span>
-                <span>{TYPE_LABELS[q.type]}</span>
-                {q.required && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>Wajib</span>
-                  </>
-                )}
-                {!q.active && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-[#D97706] font-medium">Disembunyikan</span>
-                  </>
-                )}
-              </div>
-              <p className="text-sm sm:text-[15px] font-semibold text-[#0F172A] leading-snug">
-                {q.prompt}
-              </p>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex items-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F1F5F9]">
-              <button
-                type="button"
-                disabled={index === 0 || !isSeeded}
-                onClick={() => void onSwapOrder(q, questions[index - 1])}
-                className="p-2 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg disabled:opacity-30 cursor-pointer"
-                title="Naikkan urutan"
-                aria-label="Naikkan urutan"
-              >
-                <ArrowUp className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                disabled={index === questions.length - 1 || !isSeeded}
-                onClick={() => void onSwapOrder(q, questions[index + 1])}
-                className="p-2 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg disabled:opacity-30 cursor-pointer"
-                title="Turunkan urutan"
-                aria-label="Turunkan urutan"
-              >
-                <ArrowDown className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                disabled={!isSeeded}
-                onClick={() => void onToggleActive(q)}
-                className="p-2 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg disabled:opacity-30 cursor-pointer"
-                title={q.active ? 'Sembunyikan pertanyaan' : 'Tampilkan pertanyaan'}
-                aria-label={q.active ? 'Sembunyikan pertanyaan' : 'Tampilkan pertanyaan'}
-              >
-                {q.active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => openPreview(q, index)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE]/70 hover:bg-[#DBEAFE] rounded-lg transition-colors cursor-pointer"
-                title="Lihat pratinjau tampilan pelanggan"
-              >
-                <MonitorPlay className="w-3.5 h-3.5" />
-                Pratinjau
-              </button>
-              <button
-                type="button"
-                onClick={() => openEditModal(q)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] hover:border-[#BFDBFE] rounded-lg transition-colors cursor-pointer"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-                Edit
-              </button>
-              {confirmDeleteId === q.id ? (
-                <button
-                  type="button"
-                  disabled={!isSeeded}
-                  onClick={async () => {
-                    await onDeleteQuestion(q.id);
-                    setConfirmDeleteId(null);
-                  }}
-                  className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg cursor-pointer"
-                >
-                  Hapus?
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={!isSeeded}
-                  onClick={() => setConfirmDeleteId(q.id)}
-                  className="p-2 text-[#94A3B8] hover:text-[#DC2626] rounded-lg disabled:opacity-30 cursor-pointer"
-                  title="Hapus pertanyaan"
-                  aria-label="Hapus pertanyaan"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
+            q={q}
+            index={index}
+            isSeeded={isSeeded}
+            reordering={reordering}
+            confirmDeleteId={confirmDeleteId}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onToggleActive={onToggleActive}
+            onPreview={openPreview}
+            onEdit={openEditModal}
+            onRequestDelete={setConfirmDeleteId}
+            onConfirmDelete={async (id) => {
+              await onDeleteQuestion(id);
+              setConfirmDeleteId(null);
+            }}
+          />
         ))}
-      </div>
+      </Reorder.Group>
 
       {/* Store Welcome & Thank You Settings */}
       <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">

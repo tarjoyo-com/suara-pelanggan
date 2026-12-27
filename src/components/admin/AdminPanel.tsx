@@ -30,11 +30,11 @@ import {
   deleteResponseAdmin,
   fetchAllQuestionsAdmin,
   fetchResponsesAdmin,
+  reorderQuestionsAdmin,
   saveQuestionAdmin,
   saveStoreSetting,
   seedDefaultQuestionsAdmin,
   seedSampleResponsesAdmin,
-  swapQuestionOrderAdmin,
   toggleQuestionActiveAdmin,
 } from '../../lib/surveyService';
 import {
@@ -376,11 +376,16 @@ export function AdminPanel({
     await onQuestionsUpdated();
   };
 
-  const handleSwapOrder = async (a: SurveyQuestion, b: SurveyQuestion) => {
-    await swapQuestionOrderAdmin(a, b);
-    const qRes = await fetchAllQuestionsAdmin();
-    setQuestions(qRes.questions);
-    await onQuestionsUpdated();
+  const handleReorderQuestions = async (ordered: SurveyQuestion[]) => {
+    const normalized = ordered.map((q, idx) => ({ ...q, order: idx }));
+    setQuestions(normalized);
+    try {
+      await reorderQuestionsAdmin(normalized.map((q) => q.id));
+      await onQuestionsUpdated();
+    } catch {
+      const qRes = await fetchAllQuestionsAdmin();
+      setQuestions(qRes.questions);
+    }
   };
 
   const handleDeleteResponse = async (id: string) => {
@@ -816,7 +821,7 @@ export function AdminPanel({
               onSaveQuestion={handleSaveQuestion}
               onToggleActive={handleToggleActive}
               onDeleteQuestion={handleDeleteQuestion}
-              onSwapOrder={handleSwapOrder}
+              onReorderQuestions={handleReorderQuestions}
               onSaveSetting={handleSaveSetting}
             />
           )}

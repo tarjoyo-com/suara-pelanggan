@@ -317,12 +317,17 @@ export async function deleteQuestionAdmin(id: string): Promise<void> {
   }
 }
 
-export async function swapQuestionOrderAdmin(a: SurveyQuestion, b: SurveyQuestion): Promise<void> {
+export async function reorderQuestionsAdmin(orderedIds: string[]): Promise<void> {
+  if (orderedIds.length === 0) return;
   const path = 'questions';
   try {
     const batch = writeBatch(db);
-    batch.update(doc(db, 'questions', a.id), { order: b.order, updatedAt: serverTimestamp() });
-    batch.update(doc(db, 'questions', b.id), { order: a.order, updatedAt: serverTimestamp() });
+    orderedIds.forEach((id, idx) => {
+      batch.update(doc(db, 'questions', id), {
+        order: Math.max(0, Math.min(1000, idx)),
+        updatedAt: serverTimestamp(),
+      });
+    });
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
